@@ -80,26 +80,10 @@ Core 3.3.5a-era behavior is preserved:
 
 ## Quick Install
 
-### Installation Overview
-
-1. Download the ZIP.
-2. Extract to `Interface\AddOns\`.
-3. Launch the game.
-4. Enable the addon.
-
-### Detailed Steps
-
-1. Close World of Warcraft.
-2. Open `%WoWFolder%\Interface\AddOns\`.
-3. Remove older folders if present:
-   - `ZygorGuidesViewer`
-   - `ZygorTalentAdvisor`
-   - This avoids mixed files from older releases.
-4. Copy this folder into `AddOns`:
-   - `ZygorGuidesViewerRM`
-5. Confirm the top-level folder exists:
-   - `Interface\AddOns\ZygorGuidesViewerRM\ZygorGuidesViewerRM.toc`
-6. Launch the game and enable the addon.
+1. Close World of Warcraft and extract the ZIP to a temporary location.
+2. Copy only the `ZygorGuidesViewerRM` folder into the Wrath client's `Interface\AddOns\` directory. The repository's `tools` and `docs` folders are not addons; Gear Finder, ItemScore, and Talent Advisor are already bundled.
+3. Confirm the TOC is at `Interface\AddOns\ZygorGuidesViewerRM\ZygorGuidesViewerRM.toc`. There should be no extra versioned or repository folder in that path.
+4. Launch the game and enable Zygor Guides Viewer Remaster from the character-select AddOns list.
 
 ## Common Issues
 
@@ -120,9 +104,11 @@ Core 3.3.5a-era behavior is preserved:
 
 ## Update Notes
 
-1. Install or update the `ZygorGuidesViewerRM` folder as a single addon package.
-2. `/reload` is usually enough for Lua-only changes.
-3. A full relaunch is safer when files, XML includes, assets, or bundled modules change.
+Close the client and replace the old `Interface\AddOns\ZygorGuidesViewerRM` folder with the new one instead of merging files. If you're switching from a separate `ZygorGuidesViewer` or `ZygorTalentAdvisor` install, move those old addon folders out of `AddOns` to avoid conflicts. Leave `WTF` alone; it stores your saved settings.
+
+## Maintainer checks
+
+From the repository root in PowerShell, run `./tools/release/check-release.ps1` to verify the current checkout. It runs the Lua regressions, checks the revision against the Git commit count, and rejects unexpected changes. See the [release checker notes](tools/release/README.md) for pending releases, live-file comparison, and Lua 5.1 validation.
 
 ## Guide Profiles
 
@@ -171,6 +157,11 @@ This addon is fully open source and can be inspected before use.
 
 ## Changelog
 
+### Revision 260 - 3.0.260
+
+- Clarified how to install and cleanly update the bundled addon without touching saved settings.
+- Added a read-only release checker with optional live-folder and Lua 5.1 validation. No gameplay changes.
+
 ### Revision 259 - 3.0.259
 
 - Fixed a quest-completion crash when the matching quest has no ID yet. The addon can fall back to tracking completion by title.
@@ -197,12 +188,6 @@ This addon is fully open source and can be inspected before use.
 - Fixed imported guide conditions that pass multiple alternative quest IDs so `completedq(...)` and `haveq(...)` evaluate every supplied ID instead of only the first.
 - Added the matching all/count helpers and objective-form checks used by Retail guides, preventing daily/event steps from skipping or looping on the wrong quest state.
 - Clarified how the Progress options retain lower-level quests and fixed the Retail compatibility image path escaping.
-
-### Revision 254 - 3.0.254
-
-- Improved the Horde Brewfest capital-city route with explicit Dalaran and Silvermoon/Undercity choices, missing portal/elevator approach points, and direct Dungeon Finder guidance for Coren Direbrew.
-- Made Synthebrew Goggles removal advance automatically for both factions and removed a fragile souvenir turn-in condition that could hide the next step.
-- Corrected the Horde Harvest Festival approach so players entering Ashenvale from the east are no longer sent back through the western waypoints first.
 
 ## Notes
 
