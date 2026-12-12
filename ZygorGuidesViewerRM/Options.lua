@@ -190,6 +190,10 @@ function me:Options_RegisterDefaults()
 			corpsejokes = false,
 			simplifyarrownouncolors = false,
 			remasterpointeronlegacy = false,
+			arrowskin = "auto",
+			arrowshowtitle = true,
+			arrowshowdistance = true,
+			arrowtextoffset = 0,
 			arrowscale = 1.0,
 			arrowfontsize = 10,
 			minimapzoom = false,
@@ -1625,6 +1629,57 @@ function me:Options_DefineOptions()
 							end
 						end,
 						order = 10.216,
+					},
+					arrowskin = {
+						name = "Arrow Skin",
+						desc = "Waypoint arrow style. Automatic = Starlight on remaster skins (or with the option above), classic gem arrow otherwise.",
+						type = "select",
+						values = function()
+							local t = {}
+							for k,v in pairs(ZGV.Pointer and ZGV.Pointer.ArrowSkinNames or {}) do t[k]=v end
+							return t
+						end,
+						get = function() return self.db.profile.arrowskin or "auto" end,
+						set = function(i,v)
+							self.db.profile.arrowskin = v
+							if ZGV.Pointer then
+								ZGV.Pointer:RefreshArrowStyle()
+								ZGV.Pointer:SetFontSize(self.db.profile.arrowfontsize)
+							end
+						end,
+						width = "normal",
+						order = 10.2165,
+					},
+					arrowshowtitle = {
+						name = "Show Waypoint Text Under Arrow",
+						desc = "Show the step / waypoint description below the arrow. Turn off to keep only distance and time.",
+						type = "toggle",
+						width = "full",
+						get = function() return self.db.profile.arrowshowtitle ~= false end,
+						set = function(i,v) self.db.profile.arrowshowtitle = v end,
+						order = 10.2166,
+					},
+					arrowshowdistance = {
+						name = "Show Distance and Time Under Arrow",
+						desc = "Show the distance and estimated travel time below the arrow.",
+						type = "toggle",
+						width = "full",
+						get = function() return self.db.profile.arrowshowdistance ~= false end,
+						set = function(i,v) self.db.profile.arrowshowdistance = v end,
+						order = 10.2167,
+					},
+					arrowtextoffset = {
+						name = "Text Distance From Arrow",
+						desc = "Move the text under the arrow closer (negative) or further away (positive), in pixels.",
+						type = "range",
+						min = -40, max = 40, step = 1, bigStep = 1,
+						get = function() return tonumber(self.db.profile.arrowtextoffset) or 0 end,
+						set = function(i,v)
+							self.db.profile.arrowtextoffset = v
+							if ZGV.Pointer then ZGV.Pointer:RefreshArrowStyle() end
+						end,
+						width = "full",
+						order = 10.2168,
 					},
 					desc1 = { type="header", name=L["opt_progressbackcolor_desc"], order=11 },
 					foglight = {
