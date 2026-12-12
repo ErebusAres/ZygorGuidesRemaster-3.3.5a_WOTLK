@@ -718,6 +718,14 @@ function ZGV:GetCurrentVariantColors()
 	return {0.9, 0.92, 0.98}, {0.08, 0.09, 0.12}
 end
 
+-- True when the current skin variant wants every guide line to start at the same position.
+function ZGV:IsFlushLineSkin()
+	local skin = self:GetCurrentSkin()
+	local variantId = skin and self:GetCurrentVariant()
+	local v = variantId and skin.variants and skin.variants[variantId]
+	return v and v.flushLines and true or false
+end
+
 function ZGV:IsRemasterSkin()
 	local skin = self:GetCurrentSkin()
 	if skin then
@@ -808,8 +816,37 @@ function ZGV:GetSkinDropdownKey()
 	return skin.id
 end
 
+-- Apply a template's `presets` settings when it is selected, snapshotting the user's
+-- previous values so switching to another skin restores them. Keeps templates like
+-- "minimal" self-contained without permanently altering the user's normal preferences.
+function ZGV:ApplyTemplatePresets(skinId)
+	if not (self.db and self.db.profile) then return end
+	local p = self.db.profile
+	local skin = self.SkinRegistry[skinId]
+	local saved = p.template_saved_settings
+
+	-- Leaving a template (or switching to a different one): restore the snapshot first.
+	if saved and saved._forskin ~= skinId then
+		for k, v in pairs(saved) do
+			if k ~= "_forskin" then p[k] = v end
+		end
+		p.template_saved_settings = nil
+		saved = nil
+	end
+
+	if skin and skin.presets then
+		saved = saved or { _forskin = skinId }
+		for k, v in pairs(skin.presets) do
+			if saved[k] == nil then saved[k] = p[k] end  -- capture original before first overwrite
+			p[k] = v
+		end
+		p.template_saved_settings = saved
+	end
+end
+
 function ZGV:ApplySkinFromDropdownKey(key)
 	local skinId, variantId = self:ParseSkinDropdownKey(key)
+	self:ApplyTemplatePresets(skinId)
 	if skinId == "legacy" then
 		self.db.profile.skinstyle = nil
 		self.db.profile.skinvariant = nil
@@ -935,6 +972,80 @@ do
 		progressBar = {
 			bg   = { 1, 1, 1, 0.10 },
 			fill = { 0.28, 0.82, 0.36, 0.98 },
+		},
+		backdrops = {
+			root = BACKDROP_SIMPLE, content = BACKDROP_SIMPLE, button = BACKDROP_SIMPLE,
+		},
+	})
+
+	-- Minimal template: no borders/backgrounds, chrome (header + all buttons) auto-hides
+	-- and only fades in on hover, step dots/numbers/progress-bar stripped for a clean text list.
+	-- The `presets` table is applied (with snapshot/restore) by ZGV:ApplyTemplatePresets when
+	-- this skin is selected, so the user's normal settings are preserved when switching away.
+	ZGV:RegisterSkin("minimal", {
+		name = "Minimal",
+		useRemasterFrames = true,
+		minimalTemplate = true,
+		presets = {
+			hideborder = true,             -- drives SetRemasterChromeHidden hover reveal
+			backopacity = 0,               -- <=0.005 also zeroes root/content border alpha
+			goalicons = false,             -- no per-goal icons
+			goalbackgrounds = true,        -- keep the per-goal status color (green=complete, etc.) as the completion cue
+			stepbackalpha = 0,             -- individual step (line) backgrounds fully transparent (no meaningless box)
+			stepnumbers = false,           -- no "Step N" / level labels
+			hidestepborders = true,        -- no per-step border lines
+			showguideprogressbar = false,  -- no footer progress bar
+		},
+		theme = {
+			frameBorder    = { 0.00, 0.00, 0.00, 0.00 },
+			frameLight     = { 1.00, 1.00, 1.00, 0.00 },  -- transparent header/toolbar strips
+			insetBg        = { 0.00, 0.00, 0.00, 0.00 },
+			insetBorder    = { 0.00, 0.00, 0.00, 0.00 },
+			buttonBack     = { 0.10, 0.10, 0.11, 0.70 },  -- buttons only show on hover anyway
+			buttonHover    = { 0.20, 0.20, 0.22, 0.90 },
+			buttonBorder   = { 0.32, 0.32, 0.35, 0.60 },
+			separator      = { 1.00, 1.00, 1.00, 0.00 },
+			textPrimary    = { 0.92, 0.93, 0.96, 1.00 },
+			textMeta       = { 0.72, 0.74, 0.80, 0.90 },
+		},
+		variants = {
+			dark = {
+				label = "|cffe6e9f0Minimal Dark|r",
+				text = { 0.92, 0.93, 0.96 },
+				back = { 0.00, 0.00, 0.00 },
+			},
+			-- Same as Minimal Dark, but every line starts at the same position:
+			-- no icon column in front of goals and no extra spaces for sub-goals.
+			flush = {
+				label = "|cffe6e9f0Minimal White (no indent)|r",
+				text = { 0.92, 0.93, 0.96 },
+				back = { 0.00, 0.00, 0.00 },
+				flushLines = true,
+			},
+		},
+		defaultVariant = "dark",
+		layout = {
+			headerHeight = 34, toolbarHeight = 28, footerHeight = 14,
+			contentPadding = 10, rootPadding = 6,
+			buttonSize = { 22, 20 }, guideButtonSize = { 70, 20 },
+		},
+		fonts = {
+			title = { file = "\\Skins\\segoeuib.ttf", size = 13, fallback = "\\Skins\\segoeui.ttf" },
+			meta  = { file = "\\Skins\\segoeui.ttf", size = 11 },
+			step  = { file = "\\Skins\\segoeui.ttf", size = 11 },
+		},
+		goalColors = {
+			incomplete  = { r = 0, g = 0, b = 0, a = 0 },
+			progressing = { r = 0.18, g = 0.28, b = 0.35, a = 0.30 },
+			complete    = { r = 0.12, g = 0.24, b = 0.20, a = 0.28 },
+			impossible  = { r = 0, g = 0, b = 0, a = 0 },
+			aux         = { r = 0, g = 0, b = 0, a = 0 },
+			obsolete    = { r = 0, g = 0, b = 0, a = 0 },
+			stepAlpha   = 0,
+		},
+		progressBar = {
+			bg   = { 1, 1, 1, 0.06 },
+			fill = { 0.28, 0.82, 0.36, 0.60 },
 		},
 		backdrops = {
 			root = BACKDROP_SIMPLE, content = BACKDROP_SIMPLE, button = BACKDROP_SIMPLE,
@@ -2932,6 +3043,7 @@ function me:ApplyGuideLineLabelLayout(lineframe)
 	if not lineframe or not lineframe.label then return end
 	local label = lineframe.label
 	local x = lineframe.labelOffsetX or ZGV.ICON_INDENT
+	if self.IsFlushLineSkin and self:IsFlushLineSkin() then x = 0 end
 	local y = lineframe.labelOffsetY or 0
 	local rightInset = 0
 	if self.db
@@ -5228,7 +5340,7 @@ function me:UpdateFrame(full,onupdate,nonsecure_only)
 									-- Compact route/loop display: show only the current active point.
 								else
 								--steptext = steptext .. ("  "):rep(goal.indent or 0) .. goal:GetText() .. "|n"
-								local indent = ("  "):rep(goal.indent or 0)
+								local indent = self:IsFlushLineSkin() and "" or ("  "):rep(goal.indent or 0)
 								--local goaltxt = goal:GetText(stepnum>=self.CurrentStepNum)
 								local goaltxt = goal:GetText(true)
 								local effective_tip = goal.tooltip
