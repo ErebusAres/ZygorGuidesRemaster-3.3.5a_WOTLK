@@ -102,8 +102,10 @@ do
 end
 
 -- dir: folder inside the addon. Sprite skins: coords (degree -> texcoords), here/herecoords
--- (arrival icon on the specials sheet). Legacy skins: gem (has gem layers), spinback (the
--- background wheel turns with the arrow).
+-- (arrival icon on the specials sheet). Legacy skins: file (arrow image, default "arrow"),
+-- here (arrival icon, default "arrow-here"), back (false = no background), gem (has gem
+-- layers), spinback (the background wheel turns with the arrow), tint (draw the arrow again
+-- on the gem layer, so a white arrow takes the arrow colour).
 local ARROW_SKINS = {
 	starlight = { sprite=true, dir="\\Skin\\remaster_arrow\\", coords=RETAIL_REMASTER_ARROW_DEG_COORDS,
 		here="specials", herecoords={0,1/8,0,1/2} },
@@ -112,8 +114,10 @@ local ARROW_SKINS = {
 	cloqwerk  = { dir="\\Skin\\", gem=true, spinback=true },
 	midnight  = { dir="\\Arrows\\Midnight\\" },
 	atlantis  = { dir="\\Skin\\arrow_atlantis\\" },
+	-- From Jame's Guides (GPL-3.0-or-later), see Arrows\JamesGuides\NOTICE.txt.
+	jamesguides = { dir="\\Arrows\\JamesGuides\\", file="Arrow", here="Arrived", back=false, tint=true },
 }
-Pointer.ArrowSkinNames = { auto="Automatic (by skin)", starlight="Starlight", stealth="Stealth", cloqwerk="Cloqwerk (classic gem)", midnight="Midnight", atlantis="Atlantis" }
+Pointer.ArrowSkinNames = { auto="Automatic (by skin)", starlight="Starlight", stealth="Stealth", cloqwerk="Cloqwerk (classic gem)", midnight="Midnight", atlantis="Atlantis", jamesguides="Jame's Guides" }
 
 function Pointer:GetArrowSkinId()
 	local p = ZGV and ZGV.db and ZGV.db.profile
@@ -702,10 +706,10 @@ function Pointer:RefreshArrowStyle()
 	else
 		local dir = ZGV.DIR .. askin.dir
 		frame._back_spin = askin.spinback and true or false -- only the Cloqwerk wheel turns
-		frame.back:SetTexture(dir .. "arrow-back")
+		frame.back:SetTexture(askin.back ~= false and (dir .. "arrow-back") or nil)
 		frame.back:SetTexCoord(0,1,0,1)
-		frame.arrow:SetTexture(dir .. "arrow")
-		frame.gem:SetTexture(askin.gem and (dir .. "arrow-gem") or nil)
+		frame.arrow:SetTexture(dir .. (askin.file or "arrow"))
+		frame.gem:SetTexture(askin.gem and (dir .. "arrow-gem") or (askin.tint and (dir .. (askin.file or "arrow"))) or nil)
 		frame.gemhl:SetTexture(askin.gem and (dir .. "arrow-gemhl") or nil)
 		frame.gem:SetBlendMode("BLEND")
 		frame.gem:SetAlpha(1)
@@ -713,7 +717,7 @@ function Pointer:RefreshArrowStyle()
 		frame.back:Show()
 		frame.arrow:SetSize(60,60)
 		frame.gem:SetSize(60,60)
-		frame.here:SetTexture(dir .. "arrow-here")
+		frame.here:SetTexture(dir .. (askin.here or "arrow-here"))
 		frame.here:SetTexCoord(0,1,0,1)
 		frame.here:SetSize(50,50)
 		frame.title:ClearAllPoints()
