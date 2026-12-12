@@ -85,11 +85,46 @@ do
 	end
 end
 
+-- Selectable arrow skins (profile.arrowskin). "auto" keeps the old behaviour: Starlight
+-- (the remaster sprite arrow) on remaster skins or with remasterpointeronlegacy, otherwise
+-- the classic gem arrow. Sprite skins use a sheet of pre-turned frames; legacy skins use one
+-- image that gets rotated with texcoords.
+local STEALTH_ARROW_DEG_COORDS = {}
+do
+	-- Stealth (Zygor 3.x): 150 frames over the full 360 degrees, 10 per row, not mirrored.
+	local w,h,inrow,total = 102/1024, 68/1024, 10, 150
+	local step = 360/total
+	for deg = 0,359 do
+		local num = math.floor(deg/step + 0.5) % total
+		local row,col = math.floor(num/inrow), num%inrow
+		STEALTH_ARROW_DEG_COORDS[deg] = {col*w,(col+1)*w,row*h,(row+1)*h}
+	end
+end
+
+-- dir: folder inside the addon. Sprite skins: coords (degree -> texcoords), here/herecoords
+-- (arrival icon on the specials sheet). Legacy skins: gem (has gem layers), spinback (the
+-- background wheel turns with the arrow).
+local ARROW_SKINS = {
+	starlight = { sprite=true, dir="\\Skin\\remaster_arrow\\", coords=RETAIL_REMASTER_ARROW_DEG_COORDS,
+		here="specials", herecoords={0,1/8,0,1/2} },
+	stealth   = { sprite=true, dir="\\Arrows\\Stealth\\", coords=STEALTH_ARROW_DEG_COORDS,
+		here="specials", herecoords={0,0.5,0,0.5} },
+	cloqwerk  = { dir="\\Skin\\", gem=true, spinback=true },
+	midnight  = { dir="\\Arrows\\Midnight\\" },
+	atlantis  = { dir="\\Skin\\arrow_atlantis\\" },
+}
+Pointer.ArrowSkinNames = { auto="Automatic (by skin)", starlight="Starlight", stealth="Stealth", cloqwerk="Cloqwerk (classic gem)", midnight="Midnight", atlantis="Atlantis" }
+
+function Pointer:GetArrowSkinId()
+	local p = ZGV and ZGV.db and ZGV.db.profile
+	if not p then return "cloqwerk" end
+	local s = p.arrowskin
+	if s and s~="auto" and ARROW_SKINS[s] then return s end
+	return (ZGV:IsRemasterSkin() or p.remasterpointeronlegacy) and "starlight" or "cloqwerk"
+end
+
 function Pointer:IsRetailRemasterArrowEnabled()
-	return ZGV and ZGV.db and ZGV.db.profile and (
-		ZGV:IsRemasterSkin()
-		or ZGV.db.profile.remasterpointeronlegacy
-	)
+	return ZGV and ZGV.db and ZGV.db.profile and ARROW_SKINS[self:GetArrowSkinId()].sprite and true or false
 end
 
 local function IsCarboniteActive()
@@ -637,12 +672,16 @@ function Pointer:RefreshArrowStyle()
 	local frame = self.ArrowFrame
 	if not frame then return end
 
-	local skin = ZGV and ZGV.db and ZGV.db.profile and ZGV.db.profile.skin or ""
+	-- Gap between the arrow and its text (profile.arrowtextoffset, pixels; positive = further away).
+	local textoff = tonumber(ZGV and ZGV.db and ZGV.db.profile and ZGV.db.profile.arrowtextoffset) or 0
+	local skin = (ZGV and ZGV.db and ZGV.db.profile and ZGV.db.profile.skin or "") .. "/" .. self:GetArrowSkinId() .. "/" .. textoff
 	local useRetail = self:IsRetailRemasterArrowEnabled()
 	if frame._retail_style == useRetail and frame._retail_skin == skin then return end
+	local askin = ARROW_SKINS[self:GetArrowSkinId()]
 
 	if useRetail then
-		local dir = ZGV.DIR .. RETAIL_REMASTER_ARROW.dir
+		local dir = ZGV.DIR .. askin.dir
+		frame._arrow_coords = askin.coords
 		frame.arrow:SetTexture(dir .. "arrow")
 		frame.gem:SetTexture(dir .. "arrow-specular")
 		frame.gem:SetBlendMode("BLEND")
@@ -653,18 +692,21 @@ function Pointer:RefreshArrowStyle()
 		frame.gem:SetSize(60,40)
 
 		-- Specials sheet col 1 row 1: "here" icon from retail arrow pack.
-		frame.here:SetTexture(dir .. "specials")
-		frame.here:SetTexCoord(0,1/8,0,1/2)
+		frame.here:SetTexture(dir .. askin.here)
+		frame.here:SetTexCoord(unpack(askin.herecoords))
 		frame.here:SetSize(50,50)
 		frame.title:ClearAllPoints()
 		-- Increase gap below the arrow (negative Y moves text farther down).
-		frame.title:SetPoint("TOP",frame.arrow,"BOTTOM",0,-3)
+		frame.title:SetPoint("TOP",frame.arrow,"BOTTOM",0,-3 - textoff)
 		if frame.title.SetSpacing then frame.title:SetSpacing(0) end
 	else
-		local dir = ZGV.DIR .. "\\Skin\\"
+		local dir = ZGV.DIR .. askin.dir
+		frame._back_spin = askin.spinback and true or false -- only the Cloqwerk wheel turns
+		frame.back:SetTexture(dir .. "arrow-back")
+		frame.back:SetTexCoord(0,1,0,1)
 		frame.arrow:SetTexture(dir .. "arrow")
-		frame.gem:SetTexture(dir .. "arrow-gem")
-		frame.gemhl:SetTexture(dir .. "arrow-gemhl")
+		frame.gem:SetTexture(askin.gem and (dir .. "arrow-gem") or nil)
+		frame.gemhl:SetTexture(askin.gem and (dir .. "arrow-gemhl") or nil)
 		frame.gem:SetBlendMode("BLEND")
 		frame.gem:SetAlpha(1)
 		frame.gemhl:Show()
@@ -675,7 +717,7 @@ function Pointer:RefreshArrowStyle()
 		frame.here:SetTexCoord(0,1,0,1)
 		frame.here:SetSize(50,50)
 		frame.title:ClearAllPoints()
-		frame.title:SetPoint("TOP",frame.arrow,"BOTTOM",0,3)
+		frame.title:SetPoint("TOP",frame.arrow,"BOTTOM",0,3 - textoff)
 		if frame.title.SetSpacing then frame.title:SetSpacing(0) end
 	end
 
@@ -2190,7 +2232,7 @@ function Pointer.ArrowFrame_OnUpdate(self,elapsed)
 	
 		if self._retail_style then
 			local deg = math.floor((angle * 57.295779513082) + 0.5) % 360
-			local coords = RETAIL_REMASTER_ARROW_DEG_COORDS[deg]
+			local coords = (self._arrow_coords or RETAIL_REMASTER_ARROW_DEG_COORDS)[deg]
 			local x1,x2,y1,y2 = coords[1],coords[2],coords[3],coords[4]
 			self.arrow:SetTexCoord(x1,x2,y1,y2)
 			self.gem:SetTexCoord(x1,x2,y1,y2)
@@ -2211,7 +2253,7 @@ function Pointer.ArrowFrame_OnUpdate(self,elapsed)
 
 		------------- background
 
-		if not self._retail_style then
+		if not self._retail_style and self._back_spin ~= false then
 			local wheelangle = angle*16
 			local sin,cos = msin(wheelangle + 2.356194)*0.71, mcos(wheelangle + 2.356194)*0.71
 			self.back:SetTexCoord(0.5-sin, 0.5+cos, 0.5+cos, 0.5+sin, 0.5-cos, 0.5-sin, 0.5+sin, 0.5-cos)
@@ -2371,8 +2413,12 @@ function Pointer.ArrowFrame_OnUpdate(self,elapsed)
 
 	disttxt = Pointer:GetDistTxt(dist, self.waypoint)
 	etatxt = Pointer:GetETATxt(etaval)
+	-- Options to hide the waypoint text and/or the distance/time line under the arrow.
+	local hideTitle = profile and profile.arrowshowtitle == false
+	if profile and profile.arrowshowdistance == false then disttxt, etatxt = nil, nil end
+	if hideTitle then title = nil end
 	if self._retail_style then
-		local showTitle = RemasterFormatTitle(title,self.waypoint)
+		local showTitle = (not hideTitle) and RemasterFormatTitle(title,self.waypoint) or nil
 		local desc = ""
 		local distcolor = "|cffffff00"
 		if type(dist)=="number" then
