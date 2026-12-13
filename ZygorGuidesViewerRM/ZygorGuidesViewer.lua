@@ -1439,7 +1439,7 @@ do
 		return candidates
 	end
 
-	local function AB_GetGoalFromCandidates(goal)
+	local function AB_GetGoalFromCandidates(goal, allowFollowing)
 		if not goal or not goal.parentStep or not goal.parentStep.goals or not goal.num then return end
 		local goals = goal.parentStep.goals
 		local candidates = {}
@@ -1463,7 +1463,8 @@ do
 				break
 			end
 		end
-		if not found then
+		-- A following .from can belong to a separate loot objective.
+		if not found and allowFollowing then
 			for i = goal.num + 1, #goals do
 				local sibling = goals[i]
 				if sibling and sibling.action == "from" then
@@ -1784,11 +1785,15 @@ do
 
 	function me:GetGoalActionSpec(goal)
 		if not goal then return end
-		local fromCandidates
+		local fromCandidates, target, singular, reliable
 		if goal.action == "from" then
 			fromCandidates = AB_GetMobCandidates(goal)
 		elseif goal.action == "kill" then
-			fromCandidates = AB_GetGoalFromCandidates(goal)
+			target = self:GetGoalActionTargetName(goal)
+			local killTarget = goal.actiontarget or goal.target
+			singular = (not goal.targetid and killTarget) and AB_SingularizeName(killTarget) or nil
+			reliable = AB_IsReliableKillTarget(goal, target, singular)
+			fromCandidates = AB_GetGoalFromCandidates(goal, not reliable)
 		end
 		if goal.actionselectable == false and not (fromCandidates and #fromCandidates > 0) then return end
 
@@ -1827,12 +1832,7 @@ do
 					return { kind = "kill", type = "macro", macrotext = macrotext, icon = KILL_ICON, target = canonical, targetaliases = candidates, marker = 8, tooltip = "kill", signature = "killfrom:" .. tostring(goal.questid or canonical) }
 				end
 			end
-			local target = self:GetGoalActionTargetName(goal)
-			local killTarget = goal.actiontarget or goal.target
-			local singular = (not goal.targetid and killTarget) and AB_SingularizeName(killTarget) or nil
-			if not AB_IsReliableKillTarget(goal, target, singular) then
-				return
-			end
+			if not reliable then return end
 			local macrotext, candidates = AB_BuildTargetMacroCandidates(target, singular, 8)
 			local canonical = (candidates and candidates[#candidates]) or singular or target
 			if macrotext then

@@ -26,3 +26,26 @@ assert(macro:find('/targetexact "Little" Logok', 1, true), "exact-target macro m
 assert(macro:find('/target [noexists] "Little" Logok', 1, true), "fallback target macro must retain NPC quotes")
 
 print("PASS: action target macros preserve literal quotes in NPC names")
+
+local actions = assert(main:match("(local ACTION_BAR_MAX_BUTTONS .-)\n\tfunction me:ShowActionButtonTooltip"))
+local viewer = { DIR = "" }
+local loader = loadstring or load
+assert(loader("local me, ZGV = ...; local AB_SetInlineVisualShown\n"..actions, "action buttons"))(viewer, viewer)
+
+local bear = { action = "kill", target = "Rabid Thistle Bear", questid = 2138, objnum = 1 }
+local moonstalker = { action = "from", mobs = { { name = "Moonstalker" } } }
+local step = { goals = { bear, moonstalker, { action = "get", target = "Moonstalker Fang" } } }
+bear.parentStep, bear.num = step, 1
+local spec = viewer:GetGoalActionSpec(bear)
+assert(spec.target == bear.target, "the bear kill must not target the source of the fangs")
+assert(spec.macrotext:find("/targetexact Rabid Thistle Bear", 1, true))
+assert(viewer:GetGoalActionSpec(moonstalker).target == "Moonstalker")
+
+local group = { action = "kill", target = "Icecrown Scourge", num = 2 }
+local sources = { action = "from", mobs = { { name = "Vrykul Necrolord" }, { name = "Frostbrood Whelp" } } }
+group.parentStep = { goals = { sources, group } }
+assert(viewer:GetGoalActionSpec(group).targetaliases[2] == "Frostbrood Whelp", "keep preceding source lists")
+
+bear.target, bear.actionselectable = "quest mobs", false
+assert(viewer:GetGoalActionSpec(bear).target == "Moonstalker", "generic kills still need a source")
+print("PASS: named kills keep their target next to a loot source")
