@@ -206,6 +206,28 @@ function me:TargetPreview_SelectActionSpec(spec)
 	return true
 end
 
+local function TP_IsGoalComplete(goal)
+	if not goal then return false end
+	if goal.action ~= "from" then return goal.IsComplete and goal:IsComplete() end
+
+	-- A .from line has no progress of its own. Check the objectives it introduces.
+	local goals = goal.parentStep and goal.parentStep.goals
+	if not goals or not goal.num then return false end
+	local found = false
+	for i = goal.num + 1, #goals do
+		local nextGoal = goals[i]
+		local action = nextGoal.action
+		if action == "from" or action == "talk" or (found and action == "kill") then break end
+		if action == "get" or action == "collect" or action == "goal" or action == "kill" then
+			if not nextGoal.IsVisible or nextGoal:IsVisible() then
+				found = true
+				if not nextGoal.IsComplete or not nextGoal:IsComplete() then return false end
+			end
+		end
+	end
+	return found
+end
+
 function me:TargetPreview_GetCurrentSubject()
 	if self.targetPreviewSelectedStep and self.targetPreviewSelectedStep ~= self.CurrentStep then
 		self.targetPreviewSelectedSignature = nil
@@ -240,11 +262,14 @@ function me:TargetPreview_GetCurrentSubject()
 			end
 		end
 	end
+	local firstSpec
 	for _, spec in ipairs(specs) do
 		if spec and (spec.kind == "talk" or spec.kind == "kill") and spec.target then
-			return spec
+			if not TP_IsGoalComplete(spec.goal) then return spec end
+			firstSpec = firstSpec or spec
 		end
 	end
+	if firstSpec then return firstSpec end
 	if not self.CurrentStep or not self.CurrentStep.goals or not self.GetGoalActionSpec then return end
 	if self.targetPreviewHoveredSignature then
 		for _, goal in ipairs(self.CurrentStep.goals) do
