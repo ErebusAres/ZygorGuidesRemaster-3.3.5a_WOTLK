@@ -190,6 +190,10 @@ function me:Options_RegisterDefaults()
 			corpsejokes = false,
 			simplifyarrownouncolors = false,
 			remasterpointeronlegacy = false,
+			arrowskin = "auto",
+			arrowshowtitle = true,
+			arrowshowdistance = true,
+			arrowtextoffset = 0,
 			arrowscale = 1.0,
 			arrowfontsize = 10,
 			minimapzoom = false,
@@ -1625,6 +1629,54 @@ function me:Options_DefineOptions()
 							end
 						end,
 						order = 10.216,
+					},
+					arrowskin = {
+						name = L["opt_arrowskin"],
+						desc = L["opt_arrowskin_desc"],
+						type = "select",
+						values = function()
+							return ZGV.Pointer and ZGV.Pointer.ArrowSkinNames or {}
+						end,
+						get = function() return self.db.profile.arrowskin or "auto" end,
+						set = function(i,v)
+							self.db.profile.arrowskin = v
+							if ZGV.Pointer then
+								ZGV.Pointer:RefreshArrowStyle()
+							end
+						end,
+						width = "normal",
+						order = 10.2165,
+					},
+					arrowshowtitle = {
+						name = L["opt_arrowshowtitle"],
+						desc = L["opt_arrowshowtitle_desc"],
+						type = "toggle",
+						width = "full",
+						get = function() return self.db.profile.arrowshowtitle ~= false end,
+						set = function(i,v) self.db.profile.arrowshowtitle = v end,
+						order = 10.2166,
+					},
+					arrowshowdistance = {
+						name = L["opt_arrowshowdistance"],
+						desc = L["opt_arrowshowdistance_desc"],
+						type = "toggle",
+						width = "full",
+						get = function() return self.db.profile.arrowshowdistance ~= false end,
+						set = function(i,v) self.db.profile.arrowshowdistance = v end,
+						order = 10.2167,
+					},
+					arrowtextoffset = {
+						name = L["opt_arrowtextoffset"],
+						desc = L["opt_arrowtextoffset_desc"],
+						type = "range",
+						min = -40, max = 40, step = 1, bigStep = 1,
+						get = function() return tonumber(self.db.profile.arrowtextoffset) or 0 end,
+						set = function(i,v)
+							self.db.profile.arrowtextoffset = v
+							if ZGV.Pointer then ZGV.Pointer:RefreshArrowStyle() end
+						end,
+						width = "full",
+						order = 10.2168,
 					},
 					desc1 = { type="header", name=L["opt_progressbackcolor_desc"], order=11 },
 					foglight = {

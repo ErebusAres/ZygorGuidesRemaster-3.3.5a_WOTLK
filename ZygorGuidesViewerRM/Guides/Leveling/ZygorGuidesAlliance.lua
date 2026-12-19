@@ -5045,7 +5045,7 @@ ZygorGuidesViewer:RegisterGuide("Zygor's Alliance Leveling Guides\\Main Guide (1
 		..accept Buzzbox 323##1002
 	step //66
 		goto 48.4,30.7
-		.kill 20 Rabid Thistle Bear|q 2138/1
+		.kill 20 Rabid Thistle Bear##2164|q 2138/1
 		.from Moonstalker##2069+
 		.get 6 Moonstalker Fang|q 1002/1
 	step //67

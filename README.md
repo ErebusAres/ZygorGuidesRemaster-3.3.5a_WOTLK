@@ -157,6 +157,12 @@ This addon is fully open source and can be inspected before use.
 
 ## Changelog
 
+### Revision 261 - 3.0.261
+
+- Named kill buttons no longer target an unrelated loot source on the next line. Target Preview follows unfinished objectives unless you hover over or select a target. Thanks to [Timo425](https://github.com/Timo425) for #124 and #125.
+- Added two transparent Minimal viewer styles, including a flush-left layout. Switching away restores the previous display settings.
+- Under Maps & Waypoints, choose an arrow style, toggle waypoint text and distance/time separately, or adjust their spacing. Automatic keeps the previous behavior. Thanks to [opicron](https://github.com/opicron) for #121 and #123.
+
 ### Revision 260 - 3.0.260
 
 - Clarified how to install and cleanly update the bundled addon without touching saved settings.
@@ -182,12 +188,6 @@ This addon is fully open source and can be inspected before use.
 
 - Fixed guide action buttons for NPC names containing literal quotation marks, such as `"Little" Logok`.
 - Preserved quoted names in exact and fallback target macros while continuing to remove unsafe line breaks and color formatting.
-
-### Revision 255 - 3.0.255
-
-- Fixed imported guide conditions that pass multiple alternative quest IDs so `completedq(...)` and `haveq(...)` evaluate every supplied ID instead of only the first.
-- Added the matching all/count helpers and objective-form checks used by Retail guides, preventing daily/event steps from skipping or looping on the wrong quest state.
-- Clarified how the Progress options retain lower-level quests and fixed the Retail compatibility image path escaping.
 
 ## Notes
 
@@ -232,6 +232,8 @@ See [LICENSE](LICENSE) for the detailed licensing and attribution notice.
 ## Credits
 
 Original Zygor Guides concept and content belong to the original creators.
+
+Thanks to [opicron](https://github.com/opicron) for the Minimal viewer and arrow customization, and [Timo425](https://github.com/Timo425) for action targeting and Target Preview improvements. The optional Jame's Guides arrow is by Jamewowpro ([attribution and license](ZygorGuidesViewerRM/Arrows/JamesGuides/NOTICE.txt)).
 
 This remaster focuses on UI/UX modernization, packaging quality, compatibility maintenance, and localization completion for the 3.3.5a player community.
 

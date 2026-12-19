@@ -718,6 +718,14 @@ function ZGV:GetCurrentVariantColors()
 	return {0.9, 0.92, 0.98}, {0.08, 0.09, 0.12}
 end
 
+-- True when the current skin variant wants every guide line to start at the same position.
+function ZGV:IsFlushLineSkin()
+	local skin = self:GetCurrentSkin()
+	local variantId = skin and self:GetCurrentVariant()
+	local v = variantId and skin.variants and skin.variants[variantId]
+	return v and v.flushLines and true or false
+end
+
 function ZGV:IsRemasterSkin()
 	local skin = self:GetCurrentSkin()
 	if skin then
@@ -808,8 +816,37 @@ function ZGV:GetSkinDropdownKey()
 	return skin.id
 end
 
+-- Apply a template's `presets` settings when it is selected, snapshotting the user's
+-- previous values so switching to another skin restores them. Keeps templates like
+-- "minimal" self-contained without permanently altering the user's normal preferences.
+function ZGV:ApplyTemplatePresets(skinId)
+	if not (self.db and self.db.profile) then return end
+	local p = self.db.profile
+	local skin = self.SkinRegistry[skinId]
+	local saved = p.template_saved_settings
+
+	-- Leaving a template (or switching to a different one): restore the snapshot first.
+	if saved and saved._forskin ~= skinId then
+		for k, v in pairs(saved) do
+			if k ~= "_forskin" then p[k] = v end
+		end
+		p.template_saved_settings = nil
+		saved = nil
+	end
+
+	if skin and skin.presets then
+		saved = saved or { _forskin = skinId }
+		for k, v in pairs(skin.presets) do
+			if saved[k] == nil then saved[k] = p[k] end  -- capture original before first overwrite
+			p[k] = v
+		end
+		p.template_saved_settings = saved
+	end
+end
+
 function ZGV:ApplySkinFromDropdownKey(key)
 	local skinId, variantId = self:ParseSkinDropdownKey(key)
+	self:ApplyTemplatePresets(skinId)
 	if skinId == "legacy" then
 		self.db.profile.skinstyle = nil
 		self.db.profile.skinvariant = nil
@@ -935,6 +972,79 @@ do
 		progressBar = {
 			bg   = { 1, 1, 1, 0.10 },
 			fill = { 0.28, 0.82, 0.36, 0.98 },
+		},
+		backdrops = {
+			root = BACKDROP_SIMPLE, content = BACKDROP_SIMPLE, button = BACKDROP_SIMPLE,
+		},
+	})
+
+	-- Minimal template: no borders/backgrounds, chrome (header + all buttons) auto-hides
+	-- and only fades in on hover, step dots/numbers/progress-bar stripped for a clean text list.
+	-- The `presets` table is applied (with snapshot/restore) by ZGV:ApplyTemplatePresets when
+	-- this skin is selected, so the user's normal settings are preserved when switching away.
+	ZGV:RegisterSkin("minimal", {
+		name = "Minimal",
+		useRemasterFrames = true,
+		presets = {
+			hideborder = true,             -- drives SetRemasterChromeHidden hover reveal
+			backopacity = 0,               -- <=0.005 also zeroes root/content border alpha
+			goalicons = false,             -- no per-goal icons
+			goalbackgrounds = true,        -- keep the per-goal status color (green=complete, etc.) as the completion cue
+			stepbackalpha = 0,             -- individual step (line) backgrounds fully transparent (no meaningless box)
+			stepnumbers = false,           -- no "Step N" / level labels
+			hidestepborders = true,        -- no per-step border lines
+			showguideprogressbar = false,  -- no footer progress bar
+		},
+		theme = {
+			frameBorder    = { 0.00, 0.00, 0.00, 0.00 },
+			frameLight     = { 1.00, 1.00, 1.00, 0.00 },  -- transparent header/toolbar strips
+			insetBg        = { 0.00, 0.00, 0.00, 0.00 },
+			insetBorder    = { 0.00, 0.00, 0.00, 0.00 },
+			buttonBack     = { 0.10, 0.10, 0.11, 0.70 },  -- buttons only show on hover anyway
+			buttonHover    = { 0.20, 0.20, 0.22, 0.90 },
+			buttonBorder   = { 0.32, 0.32, 0.35, 0.60 },
+			separator      = { 1.00, 1.00, 1.00, 0.00 },
+			textPrimary    = { 0.92, 0.93, 0.96, 1.00 },
+			textMeta       = { 0.72, 0.74, 0.80, 0.90 },
+		},
+		variants = {
+			dark = {
+				label = "|cffe6e9f0" .. L["skin_minimal"] .. "|r",
+				text = { 0.92, 0.93, 0.96 },
+				back = { 0.00, 0.00, 0.00 },
+			},
+			-- Same as Minimal Dark, but every line starts at the same position:
+			-- no icon column in front of goals and no extra spaces for sub-goals.
+			flush = {
+				label = "|cffe6e9f0" .. L["skin_minimal_flush"] .. "|r",
+				text = { 0.92, 0.93, 0.96 },
+				back = { 0.00, 0.00, 0.00 },
+				flushLines = true,
+			},
+		},
+		defaultVariant = "dark",
+		layout = {
+			headerHeight = 34, toolbarHeight = 28, footerHeight = 14,
+			contentPadding = 10, rootPadding = 6,
+			buttonSize = { 22, 20 }, guideButtonSize = { 70, 20 },
+		},
+		fonts = {
+			title = { file = "\\Skins\\segoeuib.ttf", size = 13, fallback = "\\Skins\\segoeui.ttf" },
+			meta  = { file = "\\Skins\\segoeui.ttf", size = 11 },
+			step  = { file = "\\Skins\\segoeui.ttf", size = 11 },
+		},
+		goalPalette = {
+			useProgressAlpha = true,
+			goalbackincomplete  = { r = 0, g = 0, b = 0, a = 0 },
+			goalbackprogressing = { r = 0.18, g = 0.28, b = 0.35, a = 0.30 },
+			goalbackcomplete    = { r = 0.12, g = 0.24, b = 0.20, a = 0.28 },
+			goalbackimpossible  = { r = 0, g = 0, b = 0, a = 0 },
+			goalbackaux         = { r = 0, g = 0, b = 0, a = 0 },
+			goalbackobsolete    = { r = 0, g = 0, b = 0, a = 0 },
+		},
+		progressBar = {
+			bg   = { 1, 1, 1, 0.06 },
+			fill = { 0.28, 0.82, 0.36, 0.60 },
 		},
 		backdrops = {
 			root = BACKDROP_SIMPLE, content = BACKDROP_SIMPLE, button = BACKDROP_SIMPLE,
@@ -1439,7 +1549,7 @@ do
 		return candidates
 	end
 
-	local function AB_GetGoalFromCandidates(goal)
+	local function AB_GetGoalFromCandidates(goal, allowFollowing)
 		if not goal or not goal.parentStep or not goal.parentStep.goals or not goal.num then return end
 		local goals = goal.parentStep.goals
 		local candidates = {}
@@ -1463,7 +1573,8 @@ do
 				break
 			end
 		end
-		if not found then
+		-- A following .from can belong to a separate loot objective.
+		if not found and allowFollowing then
 			for i = goal.num + 1, #goals do
 				local sibling = goals[i]
 				if sibling and sibling.action == "from" then
@@ -1784,11 +1895,15 @@ do
 
 	function me:GetGoalActionSpec(goal)
 		if not goal then return end
-		local fromCandidates
+		local fromCandidates, target, singular, reliable
 		if goal.action == "from" then
 			fromCandidates = AB_GetMobCandidates(goal)
 		elseif goal.action == "kill" then
-			fromCandidates = AB_GetGoalFromCandidates(goal)
+			target = self:GetGoalActionTargetName(goal)
+			local killTarget = goal.actiontarget or goal.target
+			singular = (not goal.targetid and killTarget) and AB_SingularizeName(killTarget) or nil
+			reliable = AB_IsReliableKillTarget(goal, target, singular)
+			fromCandidates = AB_GetGoalFromCandidates(goal, not reliable)
 		end
 		if goal.actionselectable == false and not (fromCandidates and #fromCandidates > 0) then return end
 
@@ -1827,12 +1942,7 @@ do
 					return { kind = "kill", type = "macro", macrotext = macrotext, icon = KILL_ICON, target = canonical, targetaliases = candidates, marker = 8, tooltip = "kill", signature = "killfrom:" .. tostring(goal.questid or canonical) }
 				end
 			end
-			local target = self:GetGoalActionTargetName(goal)
-			local killTarget = goal.actiontarget or goal.target
-			local singular = (not goal.targetid and killTarget) and AB_SingularizeName(killTarget) or nil
-			if not AB_IsReliableKillTarget(goal, target, singular) then
-				return
-			end
+			if not reliable then return end
 			local macrotext, candidates = AB_BuildTargetMacroCandidates(target, singular, 8)
 			local canonical = (candidates and candidates[#candidates]) or singular or target
 			if macrotext then
@@ -2932,6 +3042,7 @@ function me:ApplyGuideLineLabelLayout(lineframe)
 	if not lineframe or not lineframe.label then return end
 	local label = lineframe.label
 	local x = lineframe.labelOffsetX or ZGV.ICON_INDENT
+	if self:IsFlushLineSkin() and not self.db.profile.goalicons then x = 0 end
 	local y = lineframe.labelOffsetY or 0
 	local rightInset = 0
 	if self.db
@@ -5228,7 +5339,7 @@ function me:UpdateFrame(full,onupdate,nonsecure_only)
 									-- Compact route/loop display: show only the current active point.
 								else
 								--steptext = steptext .. ("  "):rep(goal.indent or 0) .. goal:GetText() .. "|n"
-								local indent = ("  "):rep(goal.indent or 0)
+								local indent = self:IsFlushLineSkin() and "" or ("  "):rep(goal.indent or 0)
 								--local goaltxt = goal:GetText(stepnum>=self.CurrentStepNum)
 								local goaltxt = goal:GetText(true)
 								local effective_tip = goal.tooltip
@@ -6403,6 +6514,7 @@ function me:UpdateFrameCurrent(nonsecure_only)
 					local pro=gc.goalbackprogressing
 					local com=gc.goalbackcomplete
 					local a = inc.a
+					if progress > 0 and gc.useProgressAlpha then a = pro.a end
 					local r,g,b = self.gradient3(self.db.profile.goalbackprogress and progress*0.7 or 0,  inc.r,inc.g,inc.b, pro.r,pro.g,pro.b, com.r,com.g,com.b, 0.5)
 
 					--local r,g,b,a = gradientRGBA(self.db.profile.goalbackincomplete,self.db.profile.goalbackcomplete,self.db.profile.goalbackprogress and progress*0.7 or 0)
@@ -6565,6 +6677,9 @@ function me:UpdateFrameCurrent(nonsecure_only)
 			self:InlineButtons_RefreshSecureOverlays()
 		elseif self:InlineButtonsEnabled() then
 			self.pendingInlineCombatRefresh = true
+		elseif self.InlineSecureOverlayRoot and self.InlineSecureOverlayRoot:IsShown() then
+			-- Minimal hides goal icons, but their click targets live under UIParent.
+			self:InlineButtons_ClearSecureOverlays()
 		end
 		self.inlineRenderedStepNum = self.CurrentStepNum
 	end
@@ -8071,7 +8186,8 @@ function me:PLAYER_REGEN_ENABLED()
 	if self.ActionButtons_Refresh then
 		self:ActionButtons_Refresh(true)
 	end
-	if self:InlineButtonsEnabled() then
+	-- A skin change during combat may have disabled the buttons while locked.
+	if self:InlineButtonsEnabled() or (self.InlineSecureOverlayRoot and self.InlineSecureOverlayRoot:IsShown()) then
 		self:InlineButtons_RefreshSecureOverlays(true)
 	end
 	if self.hiddenincombat then
@@ -9845,6 +9961,9 @@ end
 function me:GetEffectiveGoalColors()
 	local p = self:GetColorblindPalette()
 	if p and p.goals then return p.goals end
+	-- Skin-only colors must not replace the user's saved palette.
+	local skin = self:GetCurrentSkin()
+	if skin and skin.goalPalette then return skin.goalPalette end
 	return {
 		goalbackincomplete = self.db.profile.goalbackincomplete,
 		goalbackprogressing= self.db.profile.goalbackprogressing,

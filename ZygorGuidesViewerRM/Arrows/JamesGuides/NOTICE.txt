@@ -1,0 +1,8 @@
+Arrow.tga and Arrived.tga in this folder come from Jame's Guides 0.9.8-beta
+by Jamewowpro (https://www.curseforge.com/wow/addons/james-guides).
+
+Jame's Guides is licensed under the GNU General Public License, version 3 or
+(at your option) any later version (GPL-3.0-or-later). These two images are
+distributed under that same license. The full license text is in COPYING.txt.
+
+The images are included unchanged. Copyright remains with their author.
