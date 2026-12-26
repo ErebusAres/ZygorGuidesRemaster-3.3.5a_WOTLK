@@ -8,7 +8,7 @@ This project keeps the classic Zygor workflow while delivering a cleaner remaste
 
 [![Download](https://img.shields.io/badge/Download-Addon-2ea043?style=for-the-badge&labelColor=555555)](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/download/v3.1.262/ZygorGuidesViewerRM-3.1.262.zip)
 [![Install](https://img.shields.io/badge/Install-Quickly-8250df?style=for-the-badge&labelColor=555555)](#quick-install)
-[![Help](https://img.shields.io/badge/Help-Localize-f0883e?style=for-the-badge&labelColor=555555)](#-support-wanted-localization-qa)
+[![Help](https://img.shields.io/badge/Help-Localize-f0883e?style=for-the-badge&labelColor=555555)](#support-wanted-localization-qa)
 
 ![Guides Included](https://img.shields.io/badge/Guides-Included-orange) ![Last Commit](https://img.shields.io/github/last-commit/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK?label=Updated&color=brightgreen) ![WoW Compatible](https://img.shields.io/badge/For-WoW-yellow) ![Era WotLK 3.3.5a](https://img.shields.io/badge/Era-WotLK_3.3.5a-blue)
 
@@ -18,6 +18,10 @@ This project keeps the classic Zygor workflow while delivering a cleaner remaste
 
 - Version: **3.1.262**
 - Intended client: **WotLK 3.3.5a / 12340**
+
+> **New in 3.1: choose what loads.** Keep the full guide experience, run Gear Finder or Talent Advisor on its own, or turn everything off when you do not need Zygor. The addon now has a central module manager, load-on-demand guide packs, and lazy item database ranges. One ZIP installs the entire suite.
+
+[Modular controls](#new-in-31-modular-loading) · [Memory tests](#measured-memory-usage) · [Quick install](#quick-install) · [Upgrade / rollback](#update-notes) · [Release notes](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/tag/v3.1.262)
 
 ## Who This Is For
 
@@ -35,7 +39,10 @@ This project is primarily focused on **WotLK 3.3.5a**. Other clients may work, b
 - Arrow and waypoint navigation while you play.
 - Structured objective flow (accept, complete, and turn-in).
 - A cleaner, more readable viewer UI designed for long play sessions.
-- Talent Advisor is included in `ZygorGuidesViewerRM_Talents`.
+- Gear Progression, ItemScore and Gear Finder for equipment upgrades.
+- Talent Advisor and build recommendations.
+- Gold and Auction House tools, crafting and guide-based gold routes.
+- Independent feature switches and on-demand guide content.
 
 ## What Stayed the Same
 
@@ -55,13 +62,75 @@ Core 3.3.5a-era behavior is preserved:
 - Accessibility improvements including colorblind presets and simplified noun-color handling for better readability.
 - Ongoing compatibility focus for 3.3.5a environments and expanded guide coverage where applicable.
 
-## Included Components
+## New in 3.1: Modular Loading
 
-1. Core and shared runtime, plus Guide Viewer, Gear Progression, Talent Builds, Gold/AH and Travel.
-2. Seven guide packs and fourteen item database ranges load as needed. Use `/zgmodules` to choose features and `/zgmemory` to check total usage.
+Open **`/zgmodules`** in-game. Check the features you want, then select **Apply and reload UI to reclaim memory** outside combat. You can return to this panel even when the master switch is off.
+
+| Feature | What it controls |
+| --- | --- |
+| **Enable Zygor** | Master switch for all optional features and data; the small configuration loader remains accessible. |
+| Guide Viewer | Step-by-step quest and guide UI, guide tracking and guide packs. |
+| Gear Progression / ItemScore / Gear Finder | Item scoring, upgrade suggestions and Gear Finder; can run without the Guide Viewer. |
+| Talent Builds | Talent Advisor and class build recommendations. |
+| Gold / Auction House | Auction and crafting tools; guide-based farming/gathering and crafting guide links need the applicable guide functionality. |
+| Travel / Waypoints | Arrow and travel routing functionality. |
+
+Guide Viewer also lets you select seven separate content packs: Leveling; Dailies; Dungeons and gear; Events, collections and other guides; Gold routes; Professions; and Achievements. Guide body data loads as needed. Fourteen item database ranges likewise load when their data is requested.
+
+<p align="center">
+  <img src="docs/images/3.1.262-modules-all-enabled.png" alt="Zygor module manager with all features enabled, showing loaded and unloaded guide packs" width="460" />
+  <img src="docs/images/3.1.262-modules-guide-only.png" alt="Zygor module manager running only Guide Viewer and guide packs" width="460" />
+</p>
+
+*Native 3.1 pre-release test screenshots; the final panel has an opaque background and explicit pending-change labels.*
+
+**How to read the status column:**
+
+- **Enabled / loaded:** available and loaded in the current session.
+- **Enabled / not loaded:** available, but not yet needed this session.
+- **Disabled:** the feature (or its parent) is off. A checked child under a disabled parent remains inactive.
+- **Pending: on / off / parent off:** the change is staged until you apply and reload. Close without applying to discard staged edits.
+
+Turning a feature off does not instantly unload code that is already in memory; the UI reload is what reclaims it. The master switch is useful when Zygor is not needed, such as during a raid. Leave the features you use enabled for regular play. The shared runtime loads whenever an optional feature needs it, and Gear Finder may load many database ranges during actual scans.
+
+### Why are there 28 folders?
+
+Wrath 3.3.5a registers separate addons through a matching folder and `.toc` file. Like DBM, this arrangement allows WoW itself to load optional modules only when requested. The suite consists of two core/runtime folders, five feature folders, seven guide-pack folders and fourteen item-data folders.
+
+This is **one addon suite, one download, and one in-game configuration panel**, not 28 separate downloads. Keep the folders side by side in `Interface/AddOns`; the original core owns the existing saved settings. Extra TOCs nested inside a single folder do not provide independent load-on-demand addons in this client.
+
+## Measured Memory Usage
+
+The following are actual **native WoW 3.3.5a smoke-test measurements** from December 25, 2026, on an isolated test client in a stationary, non-combat session. Values are aggregate Zygor addon memory after garbage collection, not total WoW RAM. All rows use the modular candidate, with configurations applied through `/zgmodules` and a UI reload.
+
+| Configuration | Resident memory | Loaded Zygor folders |
+| --- | ---: | ---: |
+| All features enabled | 53.78 MiB | 21 |
+| Master switch off | **1.78 MiB** | 1 |
+| Guide Viewer only | 18.13 MiB | 5 |
+| Gear Progression only | 38.24 MiB | 15 |
+| Talent Builds only | 6.69 MiB | 3 |
+| Gold / Auction House only | 8.33 MiB | 3 |
+| Travel / Waypoints only | 8.32 MiB | 3 |
+
+Master-off reduced resident Zygor memory by about **52 MiB (97%)** compared with the all-enabled test configuration. The savings from selectively disabling other features depend on the guides, item searches, character and zone in use. An enabled module can load further data as you use it. These are not like-for-like measurements against an older release or an entire raid encounter.
+
+<p align="center"><img src="docs/images/3.1.262-modules-master-disabled.png" alt="Master switch off; all optional modules disabled but configuration remains accessible" width="460" /></p>
+
+**Try it yourself:** use `/zgmemory gc` outside combat for a post-collection baseline, then `/zgmemory` to see all resident Zygor folders and their combined usage. Compare the same location, character, active guide, settings, other addons and elapsed idle time; use another `/zgmemory gc` sample to distinguish retained memory from transient allocations. The independent profiler cross-check for Travel-only was approximately 8.32 MiB.
+
+### Reliability and compatibility
+
+- All 25 maintained automated regression checks passed with Lua 5.1 and Lua 5.4; the release archive's 830 packaged files and 28 addon folders were verified.
+- Native smoke tests covered all five independent feature configurations, master off, saved-guide restoration, on-demand dungeon guide loading, the module panel, and Gold crafting guide actions with the viewer enabled and disabled. Gear Finder's tested crafted-item filters matched the original data in three offline scenarios.
+- Full raid/combat, actual route traversal, auction refresh/scanning, and broader realm-specific compatibility still need gameplay testing. Please include your version, server/client, module configuration, relevant guide or item and reproducible steps when reporting an issue.
 
 ## Key Controls
 
+- `/zgmodules` — choose optional features and guide packs; apply changes with a reload.
+- `/zgmemory` — display aggregate Zygor memory and loaded folder count.
+- `/zgmemory gc` — measure after garbage collection (outside combat).
+- `/zgold` — open the Gold Advisor when Gold/Auction House is enabled.
 - Minimap icon:
   - Left-click toggles the guide viewer.
   - Right-click opens the Guide Manager.
@@ -82,7 +151,19 @@ Core 3.3.5a-era behavior is preserved:
 1. Close WoW. If upgrading, read [Update Notes](#update-notes) first. Extract the [3.1.262 release ZIP](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/download/v3.1.262/ZygorGuidesViewerRM-3.1.262.zip), not GitHub’s source archive.
 2. Copy **all 28 folders** from the ZIP’s `AddOns` directory directly into `Interface\AddOns\`. Keep them side by side.
 3. Confirm the TOC is at `Interface\AddOns\ZygorGuidesViewerRM\ZygorGuidesViewerRM.toc`. There should be no extra versioned or repository folder in that path.
-4. Enable the core and modules at character selection. Use `/zgmodules` to change settings. Apply and reload outside combat to reclaim memory.
+4. Enable the core and desired modules at character selection. In-game, use `/zgmodules` to change settings. Apply and reload outside combat to reclaim memory.
+
+```text
+Interface/
+└── AddOns/
+    ├── ZygorGuidesViewerRM/
+    │   └── ZygorGuidesViewerRM.toc
+    ├── ZygorGuidesViewerRM_Runtime/
+    ├── ZygorGuidesViewerRM_Guides/
+    ├── ZygorGuidesViewerRM_Gear/
+    ├── ZygorGuidesViewerRM_Talents/
+    └── ... (all remaining folders from the ZIP)
+```
 
 ## Common Issues
 
@@ -101,6 +182,11 @@ Core 3.3.5a-era behavior is preserved:
 - Some imported guides may not fully match 3.3.5a data.
 - See the Known Issues section below.
 
+**A feature or guide pack is missing**
+
+- Confirm that you copied every folder from the release ZIP and that its module is enabled at character selection.
+- Check `/zgmodules` for the parent feature and pack, then apply and reload. Enabled / not loaded is normal until the pack is needed.
+
 ## Update Notes
 
 Back up `WTF` and move the previous `ZygorGuidesViewerRM` and `ZygorGuidesViewerRM_*` folders outside AddOns before installing. Do not merge versions. Restore only custom Guide01–40 files under `ZygorGuidesViewerRM_Guides/Guides` and build01–10 under `ZygorGuidesViewerRM_Talents/ZygorTalentAdvisor/Builds`. Existing saved settings stay in WTF.
@@ -109,7 +195,7 @@ To roll back, quit WoW, remove the 28 new folders and restore your previous addo
 
 ## Maintainer checks
 
-From the repository root in PowerShell, run `./tools/release/check-release.ps1` to verify the current checkout. It runs the Lua regressions, checks the revision against the Git commit count, and rejects unexpected changes. See the [release checker notes](tools/release/README.md) for pending releases, live-file comparison, and Lua 5.1 validation.
+From a tagged release checkout in PowerShell, run `./tools/release/check-release.ps1` to verify release metadata and Lua regressions. The checker ties release revisions to Git commit counts, so documentation-only commits after a release do not imply a new addon version. See the [release checker notes](tools/release/README.md) for pending releases, live-file comparison, and Lua 5.1 validation, and the [module packaging instructions](tools/modules/README.md) for building and verifying the modular ZIP.
 
 ## Guide Profiles
 
@@ -162,6 +248,7 @@ This addon is fully open source and can be inspected before use.
 - Added `/zgmodules` to control the addon, individual features and guide packs. **Install all 28 folders from the release ZIP.**
 - Load guide steps and item data on demand and reduce repeated quest scans during startup and idle play.
 - Keep Gear Finder and Gold usable without the viewer. Crafting hides guide actions when the viewer is off.
+- Added staged module-state labels and a readable foreground configuration panel. Master off retains only the small loader after reload.
 
 ### Revision 261 - 3.0.261
 
@@ -240,6 +327,14 @@ Thanks to [opicron](https://github.com/opicron) for the Minimal viewer and arrow
 This remaster focuses on UI/UX modernization, packaging quality, compatibility maintenance, and localization completion for the 3.3.5a player community.
 
 ## Example Images
+
+### Module Manager and Gear Finder
+
+The new module manager and master switch are shown in [Modular Loading](#new-in-31-modular-loading) and [Measured Memory Usage](#measured-memory-usage). Gear Finder can run independently of the guide viewer:
+
+<p align="center"><img src="docs/images/3.1.262-gear-finder.png" alt="Native Gear Finder showing a crafted trinket suggestion with Guide Viewer disabled" width="560" /></p>
+
+*Illustrative native 3.1 test; item recommendations vary with character, equipment and filters.*
 
 ### New Guide + Options Menus
 
