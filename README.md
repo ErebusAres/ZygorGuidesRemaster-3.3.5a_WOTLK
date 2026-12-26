@@ -6,10 +6,9 @@ A remastered version of the classic Zygor Guides Viewer, updated for WotLK 3.3.5
 
 This project keeps the classic Zygor workflow while delivering a cleaner remastered presentation and active upkeep for the 3.3.5a community.
 
-[![Download](https://img.shields.io/badge/Download-Addon-2ea043?style=for-the-badge&labelColor=555555)](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/archive/refs/heads/main.zip)
-[![Install](https://img.shields.io/badge/Install-Quickly-8250df?style=for-the-badge&labelColor=555555)](#-quick-install)
+[![Download](https://img.shields.io/badge/Download-Addon-2ea043?style=for-the-badge&labelColor=555555)](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/download/v3.1.262/ZygorGuidesViewerRM-3.1.262.zip)
+[![Install](https://img.shields.io/badge/Install-Quickly-8250df?style=for-the-badge&labelColor=555555)](#quick-install)
 [![Help](https://img.shields.io/badge/Help-Localize-f0883e?style=for-the-badge&labelColor=555555)](#-support-wanted-localization-qa)
-[![Safety](https://img.shields.io/badge/Safety-VirusTotal_Report-1f6feb?style=for-the-badge&labelColor=555555)](https://www.virustotal.com/gui/url/d55dfec1532a98b39fc87a1a4f34c06b644de5988b24288bf207610b0c1b46fa/detection)
 
 ![Guides Included](https://img.shields.io/badge/Guides-Included-orange) ![Last Commit](https://img.shields.io/github/last-commit/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK?label=Updated&color=brightgreen) ![WoW Compatible](https://img.shields.io/badge/For-WoW-yellow) ![Era WotLK 3.3.5a](https://img.shields.io/badge/Era-WotLK_3.3.5a-blue)
 
@@ -17,7 +16,7 @@ This project keeps the classic Zygor workflow while delivering a cleaner remaste
 
 ## Version
 
-- Version: ![Version](https://img.shields.io/github/commit-activity/t/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK?label=Version%203.0.&color=1f6feb)
+- Version: **3.1.262**
 - Intended client: **WotLK 3.3.5a / 12340**
 
 ## Who This Is For
@@ -36,7 +35,7 @@ This project is primarily focused on **WotLK 3.3.5a**. Other clients may work, b
 - Arrow and waypoint navigation while you play.
 - Structured objective flow (accept, complete, and turn-in).
 - A cleaner, more readable viewer UI designed for long play sessions.
-- Includes talent guidance via the bundled `ZygorTalentAdvisor` module inside `ZygorGuidesViewerRM`.
+- Talent Advisor is included in `ZygorGuidesViewerRM_Talents`.
 
 ## What Stayed the Same
 
@@ -58,8 +57,8 @@ Core 3.3.5a-era behavior is preserved:
 
 ## Included Components
 
-1. `ZygorGuidesViewerRM` - Remastered viewer and guide runtime.
-2. `ZygorTalentAdvisor` - bundled inside `ZygorGuidesViewerRM` and loaded as part of the addon package.
+1. Core and shared runtime, plus Guide Viewer, Gear Progression, Talent Builds, Gold/AH and Travel.
+2. Seven guide packs and fourteen item database ranges load as needed. Use `/zgmodules` to choose features and `/zgmemory` to check total usage.
 
 ## Key Controls
 
@@ -80,10 +79,10 @@ Core 3.3.5a-era behavior is preserved:
 
 ## Quick Install
 
-1. Close World of Warcraft and extract the ZIP to a temporary location.
-2. Copy only the `ZygorGuidesViewerRM` folder into the Wrath client's `Interface\AddOns\` directory. The repository's `tools` and `docs` folders are not addons; Gear Finder, ItemScore, and Talent Advisor are already bundled.
+1. Close WoW. If upgrading, read [Update Notes](#update-notes) first. Extract the [3.1.262 release ZIP](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/download/v3.1.262/ZygorGuidesViewerRM-3.1.262.zip), not GitHub’s source archive.
+2. Copy **all 28 folders** from the ZIP’s `AddOns` directory directly into `Interface\AddOns\`. Keep them side by side.
 3. Confirm the TOC is at `Interface\AddOns\ZygorGuidesViewerRM\ZygorGuidesViewerRM.toc`. There should be no extra versioned or repository folder in that path.
-4. Launch the game and enable Zygor Guides Viewer Remaster from the character-select AddOns list.
+4. Enable the core and modules at character selection. Use `/zgmodules` to change settings. Apply and reload outside combat to reclaim memory.
 
 ## Common Issues
 
@@ -104,7 +103,9 @@ Core 3.3.5a-era behavior is preserved:
 
 ## Update Notes
 
-Close the client and replace the old `Interface\AddOns\ZygorGuidesViewerRM` folder with the new one instead of merging files. If you're switching from a separate `ZygorGuidesViewer` or `ZygorTalentAdvisor` install, move those old addon folders out of `AddOns` to avoid conflicts. Leave `WTF` alone; it stores your saved settings.
+Back up `WTF` and move the previous `ZygorGuidesViewerRM` and `ZygorGuidesViewerRM_*` folders outside AddOns before installing. Do not merge versions. Restore only custom Guide01–40 files under `ZygorGuidesViewerRM_Guides/Guides` and build01–10 under `ZygorGuidesViewerRM_Talents/ZygorTalentAdvisor/Builds`. Existing saved settings stay in WTF.
+
+To roll back, quit WoW, remove the 28 new folders and restore your previous addon folders and corresponding saved settings. [Detailed instructions and build checks](tools/modules/README.md).
 
 ## Maintainer checks
 
@@ -151,11 +152,16 @@ Please report:
 
 This addon is fully open source and can be inspected before use.
 
-- [![VirusTotal Report](https://img.shields.io/badge/VirusTotal-View_Report-3bb143?style=flat-square)](https://www.virustotal.com/gui/url/d55dfec1532a98b39fc87a1a4f34c06b644de5988b24288bf207610b0c1b46fa/detection)
 - You can review all files and changes directly in this repository.
-- A VirusTotal scan of the download link is provided for transparency.
+- Verify the ZIP against the SHA-256 in the GitHub release notes.
 
 ## Changelog
+
+### Revision 262 - 3.1.262
+
+- Added `/zgmodules` to control the addon, individual features and guide packs. **Install all 28 folders from the release ZIP.**
+- Load guide steps and item data on demand and reduce repeated quest scans during startup and idle play.
+- Keep Gear Finder and Gold usable without the viewer. Crafting hides guide actions when the viewer is off.
 
 ### Revision 261 - 3.0.261
 
@@ -184,16 +190,12 @@ This addon is fully open source and can be inspected before use.
 - Fixed quest-log cache crashes when the client temporarily omits a quest ID or objective count.
 - Removed an inactive five-second daily-reset timer while retaining the quest-log safety scan.
 
-### Revision 256 - 3.0.256
-
-- Fixed guide action buttons for NPC names containing literal quotation marks, such as `"Little" Logok`.
-- Preserved quoted names in exact and fallback target macros while continuing to remove unsafe line breaks and color formatting.
 
 ## Notes
 
 - Intended target client is **WotLK 3.3.5a (12340)**.
 - It may work on other versions, but compatibility is not guaranteed.
-- `ZygorTalentAdvisor` is bundled and loaded from within `ZygorGuidesViewerRM`.
+- Talent Advisor is included in `ZygorGuidesViewerRM_Talents`.
 
 ## Known Issues
 
@@ -203,7 +205,7 @@ This addon is fully open source and can be inspected before use.
   - Status: deferred for now.
 
 - Some imported guides may be incomplete or not fully aligned to 3.3.5a data.
-- If a guide behaves incorrectly, disable it in `ZygorGuidesViewerRM/Guides/Autoload.xml` and report it.
+- If a guide behaves incorrectly, report its title and step. You can disable its pack in `/zgmodules`.
 
 ## Q&A
 
@@ -213,7 +215,7 @@ Yes. This remastered version is and will remain free.
 
 **Where should I download it from?**
 
-Use the main repository download link in this README.
+Use the packaged ZIP under GitHub Releases, not the source code downloads.
 
 **Are third-party mirrors or repacks safe?**
 

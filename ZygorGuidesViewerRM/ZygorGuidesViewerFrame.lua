@@ -832,11 +832,12 @@ function ZGV:ForceHideBorderNow()
 end
 
 function ZygorGuidesViewerFrameMaster_OnUpdate(self,elapsed)
+	if ZygorRM and not ZygorRM.loaded.Guides then return end
 	if not ZGV.guidesloaded and ZGV.db and ZGV.db.char.maint_startguides then
 		local st=GetTime()
 		repeat
 			ZGV:Startup()
-		until GetTime()-st>0.01
+		until ZGV.guidesloaded or GetTime()-st>0.01
 	end
 end
 

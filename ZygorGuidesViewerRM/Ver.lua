@@ -1,4 +1,4 @@
 assert(ZygorGuidesViewer,"Zygor Guides Viewer failed to load.")
-ZygorGuidesViewer.revision = 261
-ZygorGuidesViewer.version = "3.0." .. ZygorGuidesViewer.revision
-ZygorGuidesViewer.date = "2026-12-19 16:54:02 -06:00"
+ZygorGuidesViewer.revision = 262
+ZygorGuidesViewer.version = "3.1." .. ZygorGuidesViewer.revision
+ZygorGuidesViewer.date = "2026-12-25 18:01:00 -06:00"

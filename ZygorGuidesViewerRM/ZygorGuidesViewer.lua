@@ -58,6 +58,7 @@ do
 end
 
 local addonName = ...
+if ZygorRM then addonName=ZygorRM.assetRoot end
 local DIR = "Interface\\AddOns\\"..(addonName or "ZygorGuidesViewer")
 ZGV.DIR = DIR
 local SKINDIR = ""
@@ -1320,7 +1321,7 @@ local _G,assert,table,string,tinsert,tonumber,tostring,type,ipairs,pairs,setmeta
 
 --local Dewdrop = AceLibrary("Dewdrop-2.0")
 
-me.LibTaxi = LibStub("LibTaxi-1.0")
+me.LibTaxi = LibStub("LibTaxi-1.0",true)
 me.LibRover = _G.LibRover or me.LibRover
 
 
@@ -4007,6 +4008,7 @@ function me:OnInitialize()
 	self:Debug ("Initializing...")
 
 	self:Options_RegisterDefaults()
+	if ZygorRM then ZygorRM:LoadFeatures(self) end
 	
 	--self.db:SetProfile("char/"..UnitName("player").." - "..GetRealmName())
 
@@ -4119,6 +4121,16 @@ end
 
 function me:OnEnable()
 	self:Debug("enabling")
+	if ZygorRM and not ZygorRM.loaded.Guides then
+		-- Auxiliary modules use the common database and widget services, not the guide loop.
+		self.Frame:Hide()
+		ZygorGuidesViewerMapIcon:Hide()
+		self.Log.entries = self.db.char.debuglog
+		self.ConditionEnv:_Setup()
+		ZygorRM:StartNew(self)
+		if ZygorRM.loaded.Travel then self:EnsureDeferredWorldStartup(true) end
+		return
+	end
 
 	if self.db.profile["visible"] then self:ToggleFrame() end
 
@@ -4150,18 +4162,24 @@ function me:OnEnable()
 
 	--self.startuptimer = self:ScheduleRepeatingTimer("StartupTimer", 0.1)
 
+	if not ZygorRM or ZygorRM.loaded.Travel then
 	self.LibRover = self.LibRover or _G.LibRover
 	if self.db.profile.travel_use_librover and self.db.profile.pathfinding and self.LibRover and self.LibRover.DoStartup and not self.LibRover.ready and not self.LibRover.startup_thread then
 		self.LibRover:DoStartup()
 	end
+	end
 
 	-- startup 'modules'
+	if ZygorRM then
+		ZygorRM:StartNew(self)
+	else
 	for i,startup in ipairs(self.startups) do
 		if type(startup) == "function" then
 			startup(self)
 		elseif type(startup) == "table" and type(startup[2]) == "function" then
 			startup[2](self)
 		end
+	end
 	end
 
 	self.deferredWorldStartupPending = true
@@ -4194,6 +4212,7 @@ end
 function me:EnsureDeferredWorldStartup(force)
 	if not force and not self.deferredWorldStartupPending then return end
 	self.deferredWorldStartupPending = nil
+	if ZygorRM and not ZygorRM.loaded.Travel then return self:PruneNPCs() end
 	if self.LibTaxi then
 		if not self.db.char.taxis then self.db.char.taxis = {} end
 		self.LibTaxi:Startup(self.db.char.taxis)
@@ -4365,6 +4384,7 @@ function me:EnsureGuideParsed(guideOrTitle,allowRetry)
 	if not guide then return nil,false end
 	if guide.parsed then return guide,true end
 	if guide.parse_failed and not allowRetry then return guide,false end
+	if guide.moduleRef and not ZygorRM:Resolve(guide) then return guide,false end
 	if not guide.rawdata then
 		guide.parsed = true
 		guide.parse_failed = nil
@@ -4412,6 +4432,7 @@ function me:GetRememberedGuideStep(title)
 end
 
 function me:SetGuide(name,step,temp)
+	if ZygorRM and not ZygorRM.loaded.Guides then return false end
 	if not name then return end
 	self:Debug("SetGuide "..tostring(type(name)=="table" and (name.title or "table") or name).." ("..tostring(step))
 
@@ -4437,12 +4458,21 @@ function me:SetGuide(name,step,temp)
 	end
 
 	--if guide.is_stored then guide = self.db.global.storedguides[name] end
+	if guide and guide.moduleRef and not ZygorRM:Resolve(guide) then
+		if InCombatLockdown() then ZygorRM.deferredGuide={name,step,temp} end
+		return false
+	end
 
 	if guide and not guide.steps then
 		guide = self:EnsureGuideParsed(guide,true)
 	end
 
 	if guide and guide.steps then
+		if self.deferredGuideIndex then
+			self.deferredGuideIndex=nil
+			self:ListMentionedQuests()
+			self:CacheMentionedFollowups()
+		end
 		--self.MapNotes = _G["ZygorGuides_"..faction.."Mapnotes"]
 		local name = guide.title
 
@@ -7879,6 +7909,7 @@ function me:SetVisible(info,onoff)
 end
 
 function me:ToggleFrame()
+	if ZygorRM and not ZygorRM.loaded.Guides then return end
 	if self:IsVisible() then
 		self.actionsvisible = false
 		self.inlineRenderedStepNum = nil
@@ -8350,6 +8381,7 @@ function me:Frame_OnShow()
 end
 
 function me:Frame_OnHide()
+	if ZygorRM and not ZygorRM.loaded.Guides then return end
 	PlaySound("igQuestLogClose")
 	self.db.profile.visible = not not self.Frame:IsVisible()
 	if not InCombatLockdown() then
@@ -9059,6 +9091,14 @@ function me:GuideRealmMatches(realmTag)
 end
 
 function me:RegisterGuide(title,data,extra)
+	local ref
+	if ZygorRM then
+		if type(extra)=="table" and extra.pack and extra.index then
+			ref,extra=extra,extra.header
+		elseif type(data)=="table" and data.pack and data.index then
+			ref,data=data,data.header
+		end
+	end
 	local function DeriveGuideType(guideTitle, guideHeader)
 		local headerType = guideHeader and guideHeader.type
 		if headerType and headerType ~= "" then
@@ -9138,6 +9178,14 @@ function me:RegisterGuide(title,data,extra)
 		if data.faction then guide.faction = data.faction end
 		guide.type = DeriveGuideType(title, data)
 	end
+	if ref then
+		guide.moduleRef=ref
+		guide.is_retail_import=ref.retail or nil
+	end
+	if guide.headerdata then
+		guide.lfgid=guide.headerdata.lfgid
+		guide.mapid=guide.headerdata.mapid
+	end
 	if not guide.rawdata or guide.rawdata == "" then
 		guide.parsed = true
 	end
@@ -9204,12 +9252,22 @@ function me:Startup()
 end
 
 function me:OnGuidesLoaded()
+	if self.completiontimer then
+		self:ListMentionedQuests()
+		self:CacheMentionedFollowups()
+		return
+	end
 	self.Log:Add("Guides loaded. -----")
 
 	self:QueryQuests()
 
-	self:ListMentionedQuests()
-	self:CacheMentionedFollowups()
+	if ZygorRM and not self.db.char.starting and not self.db.char.guidename then
+		self.mentionedQuests,self.maxQuestLevels={},{}
+		self.deferredGuideIndex=true
+	else
+		self:ListMentionedQuests()
+		self:CacheMentionedFollowups()
+	end
 
 	self.completiontimer = self:ScheduleRepeatingTimer("TryToCompleteStep", 0.1)
 	--self.notetimer = self:ScheduleRepeatingTimer("SetWaypoint", 1)

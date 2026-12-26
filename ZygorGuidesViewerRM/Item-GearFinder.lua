@@ -36,6 +36,14 @@ end
 
 local ItemScore = ZGV.ItemScore
 local GearFinder = {}
+local function open_dungeon_guide(guide)
+	if not guide or (ZygorRM and not ZygorRM.loaded.Guides) then return end
+	if ZGV.Tabs and ZGV.Tabs.LoadGuideToTab then
+		ZGV.Tabs:LoadGuideToTab(guide,guide.CurrentStepNum or 1)
+	elseif ZGV.SetGuide then
+		ZGV:SetGuide(guide,guide.CurrentStepNum or 1)
+	end
+end
 ItemScore.GearFinder = GearFinder
 ItemScore.Items = {}
 GearFinder.ITEM_RESOLVE_RETRY_LIMIT = 60
@@ -2727,11 +2735,7 @@ local function make_button(object)
 			GameTooltip:Hide()
 		end)
 		:SetScript("OnClick",function(self,b)
-			if button.dungeonguide then
-				if ZGV.Tabs and ZGV.Tabs.LoadGuideToTab then
-					ZGV.Tabs:LoadGuideToTab(button.dungeonguide,button.dungeonguide.CurrentStepNum or 1)
-				end
-			end
+			open_dungeon_guide(button.dungeonguide)
 		end)
 	.__END
 		button.loadguide:SetNormalTexture("Interface\\Buttons\\UI-PlusButton-Up")
@@ -3051,9 +3055,7 @@ function GearFinder:CreateMainFrame()
 			GameTooltip:Hide()
 		end)
 		:SetScript("OnClick",function()
-			if GearFinder.BestDungeonGuide and ZGV.Tabs and ZGV.Tabs.LoadGuideToTab then
-				ZGV.Tabs:LoadGuideToTab(GearFinder.BestDungeonGuide,GearFinder.BestDungeonGuide.CurrentStepNum or 1)
-			end
+			open_dungeon_guide(GearFinder.BestDungeonGuide)
 		end)
 		:SetPoint("TOPRIGHT", MF.FooterBar, "TOPRIGHT", -8, -8)
 		:Hide()
@@ -3174,6 +3176,7 @@ end
 
 local function find_dungeon_guide(ident)
 	local dungeon = GF_GetDungeonData(ident)
+	if ZygorRM and not ZygorRM.loaded.Guides then return false,dungeon end
 
 	if not dungeon then return false end
 

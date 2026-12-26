@@ -5,6 +5,7 @@ param(
     [string]$Lua51Python,
     [string]$Lua51ModulePath,
     [switch]$Candidate,
+    [switch]$Modules,
     [string[]]$ExpectedChange = @()
 )
 
@@ -33,11 +34,22 @@ try {
         throw "Change list does not match (-ExpectedChange: <= missing, => unexpected): $($details -join '; ')"
     }
     Invoke-Checked git @('diff', 'HEAD', '--check')
+    if ($Modules) {
+        if ($LiveRoot) { throw 'Module packages run offline only; do not supply -LiveRoot.' }
+        if (-not $Lua51Python) { throw 'Module packages require the Lua 5.1 runner.' }
+        Invoke-Checked node @('tools/modules/build.mjs','--verify')
+        $moduleArgs = @('tools/release/check-lua51.py',$addon,'--package','candidate/AddOns')
+        if ($Lua51ModulePath) { $moduleArgs += @('--module-path',$Lua51ModulePath) }
+        Invoke-Checked $Lua51Python ($moduleArgs + @('--tests','tools/modules/verify.lua'))
+    }
     $count = [int](Invoke-Checked git @('rev-list', '--count', 'HEAD'))
     $revision = $count + [int]$Candidate.IsPresent
-    $version = "3.0.$revision"
+    $version = "3.1.$revision"
 
     $ver = Get-Content -Raw -LiteralPath (Join-Path $addon 'Ver.lua')
+    if ($ver -notmatch '(?m)^ZygorGuidesViewer\.version\s*=\s*"3\.1\."\s*\.\.\s*ZygorGuidesViewer\.revision\s*$') {
+        throw 'Ver.lua should use the 3.1 series.'
+    }
     if ($ver -notmatch "(?m)^ZygorGuidesViewer\.revision\s*=\s*$revision\s*$") {
         throw "Ver.lua revision should be $revision for this check."
     }

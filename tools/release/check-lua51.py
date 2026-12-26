@@ -9,6 +9,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--module-path", type=Path)
+    parser.add_argument("--package", type=Path)
     parser.add_argument("--syntax", nargs="*", type=Path, default=[])
     parser.add_argument("--tests", nargs="*", type=Path, default=[])
     args = parser.parse_args()
@@ -20,8 +21,10 @@ def main():
     runtime = LuaRuntime()
     assert runtime.eval("_VERSION") == "Lua 5.1"
     check = runtime.eval("function(source, name) assert(loadstring(source, name)) end")
+    if args.package:
+        args.syntax.extend(sorted(args.package.rglob("*.lua")))
     for file in args.syntax:
-        check(file.read_bytes(), ("@" + file.as_posix()).encode("utf-8"))
+        check(file.read_bytes().removeprefix(b"\xef\xbb\xbf"), ("@" + file.as_posix()).encode("utf-8"))
     for test in args.tests:
         # Match separate Lua CLI invocations: fixtures must not share globals.
         runtime = LuaRuntime()

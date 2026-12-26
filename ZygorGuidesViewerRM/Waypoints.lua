@@ -16,7 +16,7 @@ local tinsert=tinsert
 ---------------------------------------------------------------------------
 
 local TA_Astrolabe = DongleStub and (({pcall(DongleStub,"Astrolabe-0.4-Zygor")})[2] or ({pcall(DongleStub,"Astrolabe-0.4")})[2])
-local TA_LibTaxi = LibStub and ({pcall(LibStub,"LibTaxi-1.0")})[2]
+local TA_LibTaxi = LibStub and LibStub("LibTaxi-1.0",true)
 
 local zoneContinentCache = {}
 local zoneNumberCache = {}
@@ -201,6 +201,7 @@ local function IsTaxiForFaction(taxi)
 end
 
 local function IsTaxiKnown(taxi)
+	TA_LibTaxi = TA_LibTaxi or ZGV.LibTaxi
 	if not taxi or not TA_LibTaxi then return false end
 	local known = TA_LibTaxi:GetTaxisEnglish()
 	return known and known[taxi.name]
@@ -641,6 +642,7 @@ function me:GetWaypointAddon()
 end
 
 function me:SetWaypointAddon(info,addon)
+	if ZygorRM and not ZygorRM.loaded.Travel then return end
 	if not addon then addon=info end
 	if type(addon)=="number" then addon=addonnames[addon] end
 	if not addon then
@@ -1085,6 +1087,7 @@ for k,v in pairs(me.WaypointFunctions) do setmetatable (v,nilfuncs) end
 
 
 function me:SetWaypoint(...)
+	if ZygorRM and not ZygorRM.loaded.Travel then return end
 	if UnitIsDeadOrGhost("player") then
 		if self.Pointer and self.Pointer.SetCorpseArrow then
 			self.Pointer:SetCorpseArrow()
@@ -1129,6 +1132,7 @@ function me:UnsetWaypointAddon()
 end
 
 function me:IsWaypointAddonReady(addon)
+	if ZygorRM and not ZygorRM.loaded.Travel then return false end
 	if not addon then addon = self.db.profile.waypointaddon end
 	return self.WaypointFunctions[addon].isready(self)
 end

@@ -1488,7 +1488,7 @@ function me:Options_DefineOptions()
 				type = "group",
 				inline = true,
 				order = 10,
-				disabled = function() return self.db.profile.waypointaddon~="internal" end,
+				disabled = function() return (ZygorRM and not ZygorRM.loaded.Travel) or self.db.profile.waypointaddon~="internal" end,
 				args = {
 					arrowshow = {
 						name = L["opt_arrowshow"],

@@ -1,9 +1,10 @@
 local root = (arg and arg[1]) or "."
-local rows, now = {}, 0
+local rows, now, reads = {}, 0, 0
 local accepted, lost, completed = {}, {}, {}
 
 GetTime = function() return now end
 GetQuestLogTitle = function(index)
+	reads = reads + 1
 	local row = rows[index]
 	if row then return row.title, 12, nil, nil, row.header, row.collapsed, nil, row.daily, row.id end
 end
@@ -36,6 +37,21 @@ ZygorGuidesViewer = {
 }
 assert(loadfile(root.."/QuestTracking.lua"))()
 local viewer = ZygorGuidesViewer
+local initialized=0
+function viewer:TryToCompleteStep() end
+function viewer:OnFirstQuestLogUpdate() initialized=initialized+1 self.questLogInitialized=true end
+ZygorRM={loaded={}}
+viewer:QUEST_LOG_UPDATE_QuestTracking()
+viewer:QuestTracking_SafetyPoll()
+assert(reads==0, "disabled guides should not scan")
+ZygorRM.loaded.Guides=true
+for i=1,100 do viewer:QUEST_LOG_UPDATE_QuestTracking() end
+assert(reads==50 and initialized==0,"one cold scan, even before guide readiness")
+now=0.21
+viewer.guidesloaded=true
+for i=1,100 do viewer:QUEST_LOG_UPDATE_QuestTracking() end
+assert(reads==100 and initialized==1,"one warm scan, one startup")
+ZygorRM=nil
 local function poll()
 	now = now + 2
 	viewer:QuestTracking_SafetyPoll()

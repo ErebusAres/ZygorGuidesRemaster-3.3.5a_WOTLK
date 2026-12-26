@@ -1509,6 +1509,6 @@ if ZygorItemDB and ZygorItemDB.items then
     [44324] = { n = "Mighty Alchemist's Stone", i = 200, q = 3, s = "Trinket", cl = -1, rc = -1, rl = 75, rs = { 171, 400 }, st = { attackPower = 100, critRating = 50 }, ar = 0, bk = 0, bd = 1 },
   }
   for itemid, entry in pairs(supplements) do
-    if not ZygorItemDB.items[itemid] then ZygorItemDB.items[itemid] = entry end
+    if not rawget(ZygorItemDB.items,itemid) then ZygorItemDB.items[itemid] = entry end
   end
 end

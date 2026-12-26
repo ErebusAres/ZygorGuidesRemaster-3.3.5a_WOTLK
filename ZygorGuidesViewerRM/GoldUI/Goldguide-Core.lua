@@ -182,6 +182,7 @@ function Goldguide:GetRouteGuideLoadTitle(title)
 	end
 
 	local guide = self:FindBestRouteGuideByTitle(title)
+	if guide and guide.moduleRef and not ZygorRM:Resolve(guide) then return title end
 	if not guide or not guide.rawdata or guide.rawdata == "" then return title end
 
 	local header = guide.headerdata
@@ -300,6 +301,7 @@ function Goldguide:GetRouteGuideLoadTitle(title)
 end
 
 function Goldguide:ValidateRouteGuide(guide)
+	if guide and guide.moduleRef and not ZygorRM:Resolve(guide) then guide=nil end
 	local title = guide and (guide.title_short or guide.title) or "<unknown>"
 	local issues = {}
 	local warnings = {}

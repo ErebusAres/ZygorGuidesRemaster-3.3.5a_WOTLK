@@ -15,7 +15,7 @@ local type = type
 local tinsert = table.insert
 local twipe = table.wipe
 
-local lastQuestCacheUpdate = 0
+local lastQuestCacheUpdate
 local QUEST_CACHE_THROTTLE = 0.2
 local quest_pool = {}
 local quest_pool_ptr = 0
@@ -29,6 +29,9 @@ local function GetPooledQuest()
 end
 
 tinsert(ZGV.startups,function(self)
+	if ZygorRM and not ZygorRM.loaded.Guides then return end
+	if self.questTrackerStarted then return end
+	self.questTrackerStarted = true
 	self:AddEvent("CHAT_MSG_SYSTEM","CHAT_MSG_SYSTEM_QuestTracking")
 	self:AddEvent("QUEST_LOG_UPDATE","QUEST_LOG_UPDATE_QuestTracking")
 	self:AddEvent("QUEST_QUERY_COMPLETE","QUEST_QUERY_COMPLETE_QuestTracking")
@@ -75,10 +78,11 @@ local function ParseLeaderBoard(leaderboard,type)
 	end
 end
 
-local function GetQuestLeaderBoards(questindex)
+local function GetQuestLeaderBoards(questindex,goals,goalsNamed)
 	local numgoals = tonumber(GetNumQuestLeaderBoards(questindex) or 0) or 0
-	local goals = {}
-	local goalsNamed = {}
+	goals,goalsNamed = goals or {},goalsNamed or {}
+	twipe(goalsNamed)
+	for i=#goals,numgoals+1,-1 do goals[i]=nil end
 	if numgoals>0 then
 		for g=1,numgoals,1 do
 			local leaderboard,type,complete = GetQuestLogLeaderBoard(g,questindex)
@@ -90,7 +94,11 @@ local function GetQuestLeaderBoards(questindex)
 			if not needed then needed=1 end
 			if not num then num=complete and needed or 0 end
 
-			goals[g] = { item=item, num=num, needed=needed, type=type, complete=complete, leaderboard=leaderboard }
+			local goal = goals[g] or {}
+			twipe(goal)
+			goal.item,goal.num,goal.needed = item,num,needed
+			goal.type,goal.complete,goal.leaderboard = type,complete,leaderboard
+			goals[g]=goal
 			if item then goalsNamed[item] = goals[g] end
 		end
 	end
@@ -114,9 +122,11 @@ function me:GetQuest(indexortitle)
 	end
 end
 
+local previousRows = {}
 function me:QuestTracking_CacheQuestLog(force)
+	if ZygorRM and not ZygorRM.loaded.Guides then return self.quests end
 	local now = GetTime()
-	if not force and (now - lastQuestCacheUpdate) < QUEST_CACHE_THROTTLE then return self.quests end
+	if not force and lastQuestCacheUpdate and (now - lastQuestCacheUpdate) < QUEST_CACHE_THROTTLE then return self.quests end
 	lastQuestCacheUpdate = now
 
 	--self:Debug('CacheQuestLog: '..zone..'/'..subzone)
@@ -140,14 +150,15 @@ function me:QuestTracking_CacheQuestLog(force)
 	--local iNumEntries, iNumQuests = GetNumQuestLogEntries() -- this SUCKS. Entries can be muddled by collapsing the quest log, and NumQuests is useless anyway.
 	local iNumEntries = 50 -- WHAT EVER.
 
-	local oldquests = {}
-	for qi,q in pairs(self.quests or {}) do
-		oldquests[qi] = {
-			id = q.id,
-			title = q.title,
-			complete = q.complete,
-		}
+	local oldquests = previousRows
+	local oldCount = self.quests and #self.quests or 0
+	for qi=1,oldCount do
+		local q = self.quests[qi]
+		local row = oldquests[qi] or {}
+		row.id,row.title,row.complete = q.id,q.title,q.complete
+		oldquests[qi]=row
 	end
+	for qi=#oldquests,oldCount+1,-1 do oldquests[qi]=nil end
 	self.quests = self.quests or {}
 	twipe(self.quests)
 	self.questsbyid = self.questsbyid or {}
@@ -163,9 +174,8 @@ function me:QuestTracking_CacheQuestLog(force)
 
 		if not isHeader and strQuestLogTitleText then
 			strQuestLogTitleText = strQuestLogTitleText:gsub(" ?%[[0-9D+]+%] ?","") -- fix for [12] level display
-			local goals,goalsNamed = GetQuestLeaderBoards(i)
-
 			local quest = GetPooledQuest()
+			local goals,goalsNamed = GetQuestLeaderBoards(i,quest.goals,quest.goalsNamed)
 			twipe(quest)
 			quest.title = strQuestLogTitleText
 			quest.level = strQuestLevel
@@ -369,9 +379,12 @@ end
 function me:QUEST_LOG_UPDATE_QuestTracking(event,arg1)
 	--self:Debug('QUEST_LOG_UPDATE: '..tostring(arg1))
 	--if 1 then self:Debug('**BREAK**'); return end
-	self:QuestTracking_CacheQuestLog(not self.questLogInitialized)
+	-- Cache readiness and guide readiness are independent. Never bypass
+	-- the burst throttle merely because a pack has not initialized yet.
+	if ZygorRM and not ZygorRM.loaded.Guides then return end
+	self:QuestTracking_CacheQuestLog()
 
-	if not self.questLogInitialized then
+	if self.guidesloaded and not self.questLogInitialized then
 		self:OnFirstQuestLogUpdate()
 	end
 

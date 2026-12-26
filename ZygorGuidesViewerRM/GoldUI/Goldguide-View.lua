@@ -625,9 +625,14 @@ function Goldguide:MakeTable_Crafting()
 	end)
 
 	for _,row in pairs(container.Entries.rows) do
-		row.loadbutton:SetScript("OnClick",function() 
-			if row.chore then row.chore:GenerateGuide() end
-		end)
+		-- Crafting results work without the viewer, but generated routes do not.
+		if ZygorRM and not ZygorRM.loaded.Guides then
+			row.loadbutton:Hide()
+		else
+			row.loadbutton:SetScript("OnClick",function()
+				if row.chore then row.chore:GenerateGuide() end
+			end)
+		end
 
 		row.loadbutton:SetScript("OnEnter",function() if row.chore then Goldguide:ShowLoadbuttonTooltip(row.loadbutton,"Load guide",row.chore.display_name) end end)
 		row.loadbutton:SetScript("OnLeave",function() Goldguide:HideLoadbuttonTooltip(row) end)
