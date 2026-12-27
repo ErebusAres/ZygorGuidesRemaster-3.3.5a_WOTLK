@@ -1323,6 +1323,8 @@ function Pointer:GetDefaultArrowAnchor()
 	}
 end
 
+-- Arrow anchors are stored in UIParent units (units="UIParent"), so they don't depend on the arrow scale.
+-- SetPoint offsets and GetCenter use the frame's own scaled units: divide or multiply by its scale there.
 function Pointer:NormalizeArrowAnchor(anchor)
 	local a = anchor or self:GetDefaultArrowAnchor()
 	local x = tonumber(a.x)
@@ -1336,7 +1338,7 @@ function Pointer:NormalizeArrowAnchor(anchor)
 	if h>0 then
 		if y<0 then y=0 elseif y>h then y=h end
 	end
-	return { point="CENTER", relPoint="BOTTOMLEFT", x=x, y=y }
+	return { point="CENTER", relPoint="BOTTOMLEFT", x=x, y=y, units="UIParent" }
 end
 
 function Pointer:EnsureArrowAnchorProfile()
@@ -1347,7 +1349,13 @@ function Pointer:EnsureArrowAnchorProfile()
 			a = { point="CENTER", relPoint="BOTTOMLEFT", x=profile.arrowposx, y=profile.arrowposy }
 		else
 			a = self:GetDefaultArrowAnchor()
+			a.units = "UIParent"
 		end
+	end
+	if a.units~="UIParent" then
+		-- Older versions saved the position in the arrow's scaled units: convert once, so it stays where it was.
+		local scale = tonumber(profile.arrowscale) or 1
+		a = { x=tonumber(a.x)*scale, y=tonumber(a.y)*scale }
 	end
 	a = self:NormalizeArrowAnchor(a)
 	profile.anchor_arrow = a
@@ -1425,11 +1433,11 @@ function Pointer:SaveArrowAnchor(frame)
 	if not frame then return end
 	local cx,cy = frame:GetCenter()
 	if not cx or not cy then return end
-	local x,y = cx,cy
+	local scale = frame:GetScale()
 	-- Normalize anchor point after dragging; corner anchors cause diagonal drift on scale.
 	frame:ClearAllPoints()
-	frame:SetPoint("CENTER",UIParent,"BOTTOMLEFT",x,y)
-	local a = self:NormalizeArrowAnchor({ point="CENTER", relPoint="BOTTOMLEFT", x=x, y=y })
+	frame:SetPoint("CENTER",UIParent,"BOTTOMLEFT",cx,cy)
+	local a = self:NormalizeArrowAnchor({ x=cx*scale, y=cy*scale })
 	profile.anchor_arrow = a
 	profile.arrowposx,profile.arrowposy = a.x,a.y
 end
@@ -1441,7 +1449,8 @@ function Pointer:ApplyArrowAnchor()
 	local a = profile and profile.anchor_arrow or self:GetDefaultArrowAnchor()
 	frame:ClearAllPoints()
 	a = self:NormalizeArrowAnchor(a)
-	frame:SetPoint(a.point or "CENTER",UIParent,a.relPoint or "BOTTOMLEFT",a.x,a.y)
+	local scale = frame:GetScale()
+	frame:SetPoint(a.point,UIParent,a.relPoint,a.x/scale,a.y/scale)
 	profile.anchor_arrow = a
 	profile.arrowposx,profile.arrowposy = a.x,a.y
 end
