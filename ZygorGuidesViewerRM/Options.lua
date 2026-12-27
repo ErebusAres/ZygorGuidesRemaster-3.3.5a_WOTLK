@@ -316,7 +316,7 @@ function me:Options_DefineOptions()
 			local y = UIParent:GetHeight() * 0.70
 			self.db.profile.arrowposx = x
 			self.db.profile.arrowposy = y
-			self.db.profile.anchor_arrow = { point="CENTER", relPoint="BOTTOMLEFT", x=x, y=y }
+			self.db.profile.anchor_arrow = { point="CENTER", relPoint="BOTTOMLEFT", x=x, y=y, units="UIParent" }
 		end
 	end
 	self.options = {
