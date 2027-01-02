@@ -1,4 +1,4 @@
-# Zygor Guides Viewer Remaster 3.1.266 — Wrath 3.3.5a
+# Zygor Guides Viewer Remaster 3.1.268 — Wrath 3.3.5a
 
 Install the packaged ZIP using the instructions below. The repository is source code.
 Only the generated AddOns tree is modular. The ordinary source folder by itself is not this package.

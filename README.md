@@ -6,7 +6,7 @@ A remastered version of the classic Zygor Guides Viewer, updated for WotLK 3.3.5
 
 This project keeps the classic Zygor workflow while delivering a cleaner remastered presentation and active upkeep for the 3.3.5a community.
 
-[![Download](https://img.shields.io/badge/Download-Addon-2ea043?style=for-the-badge&labelColor=555555)](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/download/v3.1.266/ZygorGuidesViewerRM-3.1.266.zip)
+[![Download](https://img.shields.io/badge/Download-Addon-2ea043?style=for-the-badge&labelColor=555555)](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/download/v3.1.268/ZygorGuidesViewerRM-3.1.268.zip)
 [![Install](https://img.shields.io/badge/Install-Quickly-8250df?style=for-the-badge&labelColor=555555)](#quick-install)
 [![Help](https://img.shields.io/badge/Help-Localize-f0883e?style=for-the-badge&labelColor=555555)](#support-wanted-localization-qa)
 
@@ -16,12 +16,12 @@ This project keeps the classic Zygor workflow while delivering a cleaner remaste
 
 ## Version
 
-- Version: **3.1.266**
+- Version: **3.1.268**
 - Intended client: **WotLK 3.3.5a / 12340**
 
 > **New in 3.1: choose what loads.** Keep the full guide experience, run Gear Finder or Talent Advisor on its own, or turn everything off when you do not need Zygor. The addon now has a central module manager, load-on-demand guide packs, and lazy item database ranges. One ZIP installs the entire suite.
 
-[Modular controls](#new-in-31-modular-loading) · [Memory tests](#measured-memory-usage) · [Quick install](#quick-install) · [Upgrade / rollback](#update-notes) · [Release notes](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/tag/v3.1.266)
+[Modular controls](#new-in-31-modular-loading) · [Memory tests](#measured-memory-usage) · [Quick install](#quick-install) · [Upgrade / rollback](#update-notes) · [Release notes](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/tag/v3.1.268)
 
 ## Who This Is For
 
@@ -148,7 +148,7 @@ Master-off reduced resident Zygor memory by about **52 MiB (97%)** compared with
 
 ## Quick Install
 
-1. Close WoW. If upgrading, read [Update Notes](#update-notes) first. Extract the [3.1.266 release ZIP](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/download/v3.1.266/ZygorGuidesViewerRM-3.1.266.zip), not GitHub’s source archive.
+1. Close WoW. If upgrading, read [Update Notes](#update-notes) first. Extract the [3.1.268 release ZIP](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/releases/download/v3.1.268/ZygorGuidesViewerRM-3.1.268.zip), not GitHub’s source archive.
 2. Copy **all 28 folders** from the ZIP’s `AddOns` directory directly into `Interface\AddOns\`. Keep them side by side.
 3. Confirm the TOC is at `Interface\AddOns\ZygorGuidesViewerRM\ZygorGuidesViewerRM.toc`. There should be no extra versioned or repository folder in that path.
 4. Enable the core and desired modules at character selection. In-game, use `/zgmodules` to change settings. Apply and reload outside combat to reclaim memory.
@@ -243,6 +243,10 @@ This addon is fully open source and can be inspected before use.
 
 ## Changelog
 
+### Revision 268 - 3.1.268
+
+- Corrected Doras's Orgrimmar flight master directions for Wrath: follow the ramp to the top of the zeppelin tower in the Valley of Strength. Thanks to [YunataSavior](https://github.com/YunataSavior) for [#128](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/issues/128).
+
 ### Revision 266 - 3.1.266
 
 - The waypoint arrow now stays in place when you change its scale. Existing positions convert automatically, and Reset Arrow Position works at any scale. Thanks to [opicron](https://github.com/opicron) for the fix and regression test in [#127](https://github.com/ErebusAres/ZygorGuidesRemaster-3.3.5a_WOTLK/pull/127).
@@ -269,12 +273,6 @@ This addon is fully open source and can be inspected before use.
 
 - Fixed a quest-completion crash when the matching quest has no ID yet. The addon can fall back to tracking completion by title.
 - Quest-log headers no longer interfere with matching completion messages to actual quests.
-
-### Revision 258 - 3.0.258
-
-- Fixed active-quest detection in imported guide conditions and travel routing for Wrath 3.3.5a.
-- Kept quest objective numbers stable when objective text is temporarily unavailable.
-- Removed an unused duplicate of the action-button code.
 
 ## Notes
 
